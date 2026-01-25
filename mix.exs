@@ -11,7 +11,20 @@ defmodule ObanDoctor.MixProject do
       description: "Static analysis tool for Oban workers and configuration",
       package: package(),
       docs: docs(),
-      test_ignore_filters: [~r/test\/fixtures\//]
+      test_ignore_filters: [~r/test\/fixtures\//],
+      test_coverage: [tool: ExCoveralls]
+    ]
+  end
+
+  def cli do
+    [
+      preferred_envs: [
+        coveralls: :test,
+        "coveralls.detail": :test,
+        "coveralls.post": :test,
+        "coveralls.html": :test,
+        "coveralls.github": :test
+      ]
     ]
   end
 
@@ -23,7 +36,8 @@ defmodule ObanDoctor.MixProject do
 
   defp deps do
     [
-      {:ex_doc, "~> 0.40", only: :dev, runtime: false}
+      {:ex_doc, "~> 0.40", only: :dev, runtime: false},
+      {:excoveralls, "~> 0.18", only: :test}
     ]
   end
 

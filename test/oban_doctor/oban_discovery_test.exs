@@ -332,6 +332,174 @@ defmodule ObanDoctor.ObanDiscoveryTest do
     end
   end
 
+  describe "error handling" do
+    test "handles config file with syntax errors gracefully" do
+      tmp_dir = create_temp_project()
+
+      # Write invalid syntax
+      config_content = """
+      import Config
+
+      config :my_app, Oban,
+        queues: [default: 10
+      """
+
+      write_config(tmp_dir, "config/config.exs", config_content)
+
+      # Should return empty list, not crash
+      configs = ObanDiscovery.discover_oban_configs(tmp_dir)
+      assert configs == []
+    end
+
+    test "handles unreadable config file gracefully" do
+      tmp_dir = create_temp_project()
+      config_path = Path.join(tmp_dir, "config/config.exs")
+      File.mkdir_p!(Path.dirname(config_path))
+      File.write!(config_path, "import Config\nconfig :my_app, Oban, queues: [default: 10]")
+      File.chmod!(config_path, 0o000)
+
+      # Should return empty list, not crash
+      configs = ObanDiscovery.discover_oban_configs(tmp_dir)
+      assert configs == []
+
+      # Restore permissions for cleanup
+      File.chmod!(config_path, 0o644)
+    end
+  end
+
+  describe "edge cases" do
+    test "handles name as raw atom" do
+      tmp_dir = create_temp_project()
+
+      # Use a raw atom for name (not an alias)
+      config_content = """
+      import Config
+
+      config :my_app, Oban,
+        name: :my_oban,
+        queues: [default: 10],
+        plugins: []
+      """
+
+      write_config(tmp_dir, "config/config.exs", config_content)
+
+      configs = ObanDiscovery.discover_oban_configs(tmp_dir)
+
+      assert length(configs) == 1
+      [config] = configs
+      assert config.name == :my_oban
+    end
+
+    test "handles empty queues list" do
+      tmp_dir = create_temp_project()
+
+      config_content = """
+      import Config
+
+      config :my_app, Oban,
+        queues: [],
+        plugins: []
+      """
+
+      write_config(tmp_dir, "config/config.exs", config_content)
+
+      configs = ObanDiscovery.discover_oban_configs(tmp_dir)
+
+      assert length(configs) == 1
+      [config] = configs
+      assert config.queues == []
+    end
+
+    test "handles plugins as raw atoms" do
+      tmp_dir = create_temp_project()
+
+      config_content = """
+      import Config
+
+      config :my_app, Oban,
+        queues: [default: 10],
+        plugins: [SomePlugin]
+      """
+
+      write_config(tmp_dir, "config/config.exs", config_content)
+
+      configs = ObanDiscovery.discover_oban_configs(tmp_dir)
+
+      assert length(configs) == 1
+      [config] = configs
+      # SomePlugin is parsed as an alias, not a raw atom
+      assert SomePlugin in config.plugins
+    end
+
+    test "handles false name value" do
+      tmp_dir = create_temp_project()
+
+      # Name can be false to disable the supervisor
+      config_content = """
+      import Config
+
+      config :my_app, Oban,
+        name: false,
+        queues: [default: 10],
+        plugins: []
+      """
+
+      write_config(tmp_dir, "config/config.exs", config_content)
+
+      configs = ObanDiscovery.discover_oban_configs(tmp_dir)
+
+      assert length(configs) == 1
+      [config] = configs
+      # false is an atom, so it gets preserved as the name
+      assert config.name == false
+    end
+
+    test "extracts all valid queue names" do
+      tmp_dir = create_temp_project()
+
+      config_content = """
+      import Config
+
+      config :my_app, Oban,
+        queues: [default: 10, emails: 5, reports: 2],
+        plugins: []
+      """
+
+      write_config(tmp_dir, "config/config.exs", config_content)
+
+      configs = ObanDiscovery.discover_oban_configs(tmp_dir)
+
+      assert length(configs) == 1
+      [config] = configs
+      assert :default in config.queues
+      assert :emails in config.queues
+      assert :reports in config.queues
+    end
+
+    test "handles plugins with tuple AST form" do
+      tmp_dir = create_temp_project()
+
+      # This creates the {:{}, _, [...]} AST form in some cases
+      config_content = """
+      import Config
+
+      config :my_app, Oban,
+        queues: [default: 10],
+        plugins: [
+          {Oban.Plugins.Pruner, max_age: 60, limit: 100, interval: 1000}
+        ]
+      """
+
+      write_config(tmp_dir, "config/config.exs", config_content)
+
+      configs = ObanDiscovery.discover_oban_configs(tmp_dir)
+
+      assert length(configs) == 1
+      [config] = configs
+      assert Oban.Plugins.Pruner in config.plugins
+    end
+  end
+
   # Helper functions
 
   defp create_temp_project do

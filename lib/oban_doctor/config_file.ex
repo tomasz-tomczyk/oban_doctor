@@ -49,7 +49,7 @@ defmodule ObanDoctor.ConfigFile do
         {:error, "Config file must return a keyword list, got: #{inspect(other)}"}
     end
   rescue
-    e in [CompileError, SyntaxError] ->
+    e in [CompileError, SyntaxError, TokenMissingError] ->
       {:error, "Config file has syntax error: #{Exception.message(e)}"}
   end
 

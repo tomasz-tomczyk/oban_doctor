@@ -23,32 +23,19 @@ mix oban_doctor.check_workers
 ```
 
 Options:
+
 - `--format=json` - Output as JSON (for CI integration)
 - `--strict` - Treat warnings as errors (exit code 1)
-
-Generate a configuration file:
-
-```bash
-mix oban_doctor.gen.config
-```
 
 ## Checks
 
 ### Worker Checks
 
-#### MissingQueue (error)
+#### MissingQueue
 
 Detects workers using queues that are not defined in your Oban configuration. See [Oban queue configuration](https://hexdocs.pm/oban/Oban.html#module-configuring-queues).
 
-```elixir
-# Bad - :misc queue is not defined
-use Oban.Worker, queue: :misc
-
-# Good - use a queue defined in your config
-use Oban.Worker, queue: :default
-```
-
-#### StateGroupUsage (error)
+#### StateGroupUsage
 
 Detects workers using the `:all` state group in unique configuration. Oban provides named state groups:
 
@@ -70,7 +57,7 @@ use Oban.Worker, unique: [fields: [:args], states: :incomplete]
 use Oban.Worker, unique: [fields: [:args], states: [:available, :scheduled, :executing, :retryable]]
 ```
 
-#### UniquenessMissingStates (warning)
+#### UniquenessMissingStates
 
 Detects workers with explicit state lists that are missing recommended states. **Missing `:retryable` is a common issue** - when a job fails and enters retryable state (with backoff), a new job with the same unique key can be enqueued, causing duplicates during deployments or scaling.
 
@@ -87,7 +74,7 @@ use Oban.Worker, unique: [fields: [:args], states: [:available, :scheduled, :exe
 use Oban.Worker, unique: [fields: [:args], states: :incomplete]
 ```
 
-#### UniqueWithoutKeys (info)
+#### UniqueWithoutKeys
 
 Detects workers with unique constraint on `:args` but no explicit `keys` option. Without `keys`, all args fields are used for uniqueness which may not be intentional. See [Oban unique jobs](https://hexdocs.pm/oban/unique_jobs.html).
 
@@ -99,7 +86,7 @@ use Oban.Worker, unique: [fields: [:args]]
 use Oban.Worker, unique: [fields: [:args], keys: [:user_id, :action]]
 ```
 
-#### NoMaxAttempts (info)
+#### NoMaxAttempts
 
 Detects workers using the default `max_attempts` of 20. This is often too high and can waste resources on operations unlikely to succeed. See [Oban.Worker options](https://hexdocs.pm/oban/Oban.Worker.html#module-defining-workers).
 
@@ -113,7 +100,15 @@ use Oban.Worker, queue: :default, max_attempts: 3
 
 ## Configuration
 
-Create a `.oban_doctor.exs` file in your project root to customize behavior:
+Create a `.oban_doctor.exs` file in your project root to customize behavior. You can generate one with default settings:
+
+```bash
+mix oban_doctor.gen.config
+```
+
+This creates a config file with all available checks listed and their default severities. If a config file already exists, you'll be prompted before overwriting.
+
+Example configuration:
 
 ```elixir
 [
@@ -159,6 +154,7 @@ mix oban_doctor.check_workers --format=json
 ```
 
 Exit codes:
+
 - `0` - No errors (warnings are allowed unless `--strict`)
 - `1` - Errors found (or warnings with `--strict`)
 
