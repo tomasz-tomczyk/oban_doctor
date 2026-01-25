@@ -9,6 +9,8 @@ defmodule ObanDoctor.MixProject do
       start_permanent: Mix.env() == :prod,
       deps: deps(),
       description: "Static analysis tool for Oban workers and configuration",
+      source_url: "https://github.com/tomasz-tomczyk/oban_doctor",
+      homepage_url: "https://github.com/tomasz-tomczyk/oban_doctor",
       package: package(),
       docs: docs(),
       test_ignore_filters: [~r/test\/fixtures\//],
@@ -43,8 +45,10 @@ defmodule ObanDoctor.MixProject do
 
   defp package do
     [
-      licenses: ["MIT"],
-      links: %{}
+      licenses: ["Apache-2.0"],
+      links: %{
+        "GitHub" => "https://github.com/tomasz-tomczyk/oban_doctor"
+      }
     ]
   end
 
