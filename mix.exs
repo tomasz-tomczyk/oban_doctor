@@ -10,7 +10,8 @@ defmodule ObanDoctor.MixProject do
       deps: deps(),
       description: "Static analysis tool for Oban workers and configuration",
       package: package(),
-      docs: docs()
+      docs: docs(),
+      test_ignore_filters: [~r/test\/fixtures\//]
     ]
   end
 
