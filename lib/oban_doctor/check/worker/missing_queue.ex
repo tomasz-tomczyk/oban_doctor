@@ -3,9 +3,19 @@ defmodule ObanDoctor.Check.Worker.MissingQueue do
   Checks for workers using queues that are not defined in the Oban configuration.
 
   Workers should only use queues that are configured in the application's Oban setup.
-  Using an undefined queue means the job will never be processed.
+  Using an undefined queue means the job will be inserted successfully but never processed -
+  it will sit in the database indefinitely since no producer is configured to pick it up.
 
-  ## How to fix
+  ## False Positives
+
+  This check performs static analysis of your config files. It may report false positives if:
+
+  - You use **dynamic queue configuration** at runtime (e.g., `Oban.start_link(queues: dynamic_queues())`)
+  - You use **Oban Pro's DynamicQueues plugin** to add queues at runtime
+
+  If you're using dynamic queues, you can disable this check or exclude specific workers.
+
+  ## How to Fix
 
   Add the missing queue to your Oban configuration:
 
