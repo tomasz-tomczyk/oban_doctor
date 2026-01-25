@@ -9,45 +9,25 @@ defmodule ObanDoctor do
 
   Run checks via mix tasks:
 
-      # Check workers for issues
-      mix oban_doctor.check_workers
-
-      # Check Oban configuration (coming soon)
-      mix oban_doctor.check_config
-
-      # Run all checks (coming soon)
+      # Run all checks
       mix oban_doctor
 
-  ## Checks
+      # Or run specific check types
+      mix oban_doctor.check_workers  # Worker checks only
+      mix oban_doctor.check_config   # Config checks only
 
-  ### Worker Checks
+  ## Options
 
-    * `MissingQueue` - Workers using queues not defined in Oban config
+    * `--format` - Output format: `text` (default) or `json`
+    * `--strict` - Treat warnings as errors (exit code 1)
+    * `--verbose` - Show all issues (default: shows first 3 per check type)
 
-  More checks coming soon.
+  ## Configuration
+
+  Generate a config file to customize checks:
+
+      mix oban_doctor.gen.config
+
+  See `ObanDoctor.Config` for configuration options.
   """
-
-  alias ObanDoctor.WorkerDiscovery
-  alias ObanDoctor.ObanDiscovery
-
-  @doc """
-  Discovers all Oban workers in the given project root.
-  """
-  def discover_workers(root_path \\ File.cwd!()) do
-    WorkerDiscovery.discover(root_path)
-  end
-
-  @doc """
-  Discovers all defined Oban queues from config files.
-  """
-  def discover_queues(root_path \\ File.cwd!()) do
-    ObanDiscovery.discover_queues(root_path)
-  end
-
-  @doc """
-  Discovers all Oban instance configurations from config files.
-  """
-  def discover_oban_configs(root_path \\ File.cwd!()) do
-    ObanDiscovery.discover_oban_configs(root_path)
-  end
 end

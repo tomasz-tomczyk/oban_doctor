@@ -86,7 +86,7 @@ defmodule ObanDoctor.CLI.Output do
       |> Enum.group_by(& &1.check)
       |> Enum.sort_by(fn {_check, issues} -> -length(issues) end)
       |> Enum.each(fn {check, check_issues} ->
-        print_check_group(check, check_issues, severity, max_per_check)
+        print_check_group(check, check_issues, severity, max_per_check, verbose)
       end)
     end)
 
@@ -97,7 +97,7 @@ defmodule ObanDoctor.CLI.Output do
   defp severity_order(:warning), do: 1
   defp severity_order(:info), do: 2
 
-  defp print_check_group(check, issues, severity, max) do
+  defp print_check_group(check, issues, severity, max, verbose) do
     count = length(issues)
     check_name = check_name_from_module(check)
     description = check.description()
@@ -119,6 +119,59 @@ defmodule ObanDoctor.CLI.Output do
     if remaining != [] do
       IO.puts("┃   ... and #{length(remaining)} more (use --verbose to see all)")
     end
+
+    if verbose do
+      print_how_to_fix(check)
+    end
+  end
+
+  defp print_how_to_fix(check) do
+    case extract_how_to_fix(check) do
+      nil ->
+        :ok
+
+      how_to_fix ->
+        IO.puts("┃")
+        IO.puts(colorize("┃ How to fix:", :success))
+
+        how_to_fix
+        |> String.split("\n")
+        |> Enum.each(fn line ->
+          IO.puts("┃   #{line}")
+        end)
+    end
+  end
+
+  defp extract_how_to_fix(check) do
+    case Code.fetch_docs(check) do
+      {:docs_v1, _, _, _, %{"en" => moduledoc}, _, _} ->
+        extract_section(moduledoc, "How to fix")
+
+      _ ->
+        nil
+    end
+  end
+
+  defp extract_section(doc, section_title) do
+    # Match "## Section Title" followed by content until next "##" or end
+    pattern = ~r/## #{Regex.escape(section_title)}\s*\n(.*?)(?=\n## |\n\z|\z)/s
+
+    case Regex.run(pattern, doc) do
+      [_, content] ->
+        content
+        |> String.trim()
+        |> strip_code_fences()
+
+      _ ->
+        nil
+    end
+  end
+
+  # Remove markdown code fences but keep the code content
+  defp strip_code_fences(text) do
+    text
+    |> String.replace(~r/```\w*\n?/, "")
+    |> String.trim()
   end
 
   defp print_compact_issue(issue) do

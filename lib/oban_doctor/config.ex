@@ -2,12 +2,57 @@ defmodule ObanDoctor.Config do
   @moduledoc """
   Configuration struct for ObanDoctor.
 
-  Configuration can be provided via `.oban_doctor.exs` in the project root.
+  Configuration is provided via `.oban_doctor.exs` in the project root.
+  Generate a default config file with `mix oban_doctor.gen.config`.
+
+  ## Configuration Options
+
+  ### Per-check options
+
+  Each check can be configured with:
+
+    * `:enabled` - Enable or disable the check (default: `true`)
+    * `:severity` - Override the default severity (`:error`, `:warning`, or `:info`)
+    * `:excluded_workers` - List of worker modules to exclude (worker checks only)
+    * `:excluded_instances` - List of Oban instance modules to exclude (config checks only)
+
+  ### Global options
+
+    * `:excluded_workers` - Exclude workers from ALL worker checks
+    * `:excluded_files` - Exclude files matching patterns from ALL checks
+
+  ## Example
+
+      [
+        checks: [
+          # Disable a check
+          unique_without_keys: [enabled: false],
+
+          # Override severity
+          no_max_attempts: [severity: :info],
+
+          # Exclude specific workers from this check
+          missing_queue: [
+            excluded_workers: [MyApp.Workers.LegacyWorker]
+          ],
+
+          # Exclude specific Oban instances from this check
+          missing_pruner: [
+            excluded_instances: [MyApp.SecondaryOban]
+          ]
+        ],
+
+        # Global exclusions
+        excluded_workers: [MyApp.Workers.DeprecatedWorker],
+        excluded_files: ["test/support/"]
+      ]
   """
 
   @type check_config :: %{
           enabled: boolean(),
-          severity: ObanDoctor.Issue.severity() | nil
+          severity: ObanDoctor.Issue.severity() | nil,
+          excluded_workers: [module()],
+          excluded_instances: [module()]
         }
 
   @type t :: %__MODULE__{
@@ -64,6 +109,26 @@ defmodule ObanDoctor.Config do
   end
 
   @doc """
+  Returns workers excluded for a specific check.
+  """
+  def excluded_workers_for_check(%__MODULE__{checks: checks}, check_id) do
+    case Map.get(checks, check_id) do
+      %{excluded_workers: workers} when is_list(workers) -> workers
+      _ -> []
+    end
+  end
+
+  @doc """
+  Returns instances excluded for a specific check.
+  """
+  def excluded_instances_for_check(%__MODULE__{checks: checks}, check_id) do
+    case Map.get(checks, check_id) do
+      %{excluded_instances: instances} when is_list(instances) -> instances
+      _ -> []
+    end
+  end
+
+  @doc """
   Merges config from a keyword list (from .oban_doctor.exs).
   """
   def from_keyword(keyword) when is_list(keyword) do
@@ -74,7 +139,9 @@ defmodule ObanDoctor.Config do
         {check_id,
          %{
            enabled: Keyword.get(opts, :enabled, true),
-           severity: Keyword.get(opts, :severity)
+           severity: Keyword.get(opts, :severity),
+           excluded_workers: Keyword.get(opts, :excluded_workers, []),
+           excluded_instances: Keyword.get(opts, :excluded_instances, [])
          }}
       end)
       |> Map.new()

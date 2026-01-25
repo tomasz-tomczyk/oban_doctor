@@ -5,7 +5,28 @@ defmodule ObanDoctor.Check.Worker.MissingQueue do
   Workers should only use queues that are configured in the application's Oban setup.
   Using an undefined queue means the job will never be processed.
 
+  ## How to fix
+
+  Add the missing queue to your Oban configuration:
+
+      config :my_app, Oban,
+        queues: [default: 10, my_missing_queue: 5]
+
   See [Oban queue configuration](https://hexdocs.pm/oban/Oban.html#module-configuring-queues).
+
+  ## Configuration
+
+  In `.oban_doctor.exs`:
+
+      checks: [
+        missing_queue: [
+          # Disable the check entirely
+          enabled: false,
+
+          # Or exclude specific workers from this check
+          excluded_workers: [MyApp.Workers.LegacyWorker]
+        ]
+      ]
   """
 
   use ObanDoctor.Check, category: :worker

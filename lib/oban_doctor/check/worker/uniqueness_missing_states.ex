@@ -10,21 +10,37 @@ defmodule ObanDoctor.Check.Worker.UniquenessMissingStates do
   causing duplicates. This is especially problematic during deployments or pod scaling.
 
   This check does NOT flag named state groups (`:incomplete`, `:scheduled`, `:successful`)
-  as these are intentional Oban patterns. Consider using `:incomplete` instead of explicit
-  state lists for simpler configuration.
+  as these are intentional Oban patterns.
+
+  ## How to fix
+
+  Add the missing states or use the `:incomplete` named group:
+
+      # Option 1: Add missing states
+      use Oban.Worker,
+        queue: :default,
+        unique: [fields: [:args], states: [:available, :scheduled, :executing, :retryable]]
+
+      # Option 2: Use :incomplete (recommended)
+      use Oban.Worker,
+        queue: :default,
+        unique: [fields: [:args], states: :incomplete]
 
   See [Oban unique jobs](https://hexdocs.pm/oban/unique_jobs.html).
 
-  ## Examples
+  ## Configuration
 
-  Bad - missing :retryable causes duplicates during retries:
-      unique: [fields: [:args], states: [:available, :scheduled, :executing]]
+  In `.oban_doctor.exs`:
 
-  Good - includes all non-final states:
-      unique: [fields: [:args], states: [:available, :scheduled, :executing, :retryable]]
+      checks: [
+        uniqueness_missing_states: [
+          # Disable the check entirely
+          enabled: false,
 
-  Better - use a named group:
-      unique: [fields: [:args], states: :incomplete]
+          # Or exclude specific workers from this check
+          excluded_workers: [MyApp.Workers.LegacyWorker]
+        ]
+      ]
   """
 
   use ObanDoctor.Check, category: :worker

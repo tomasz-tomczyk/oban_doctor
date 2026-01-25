@@ -12,18 +12,35 @@ defmodule ObanDoctor.Check.Worker.StateGroupUsage do
   states. This means once a job completes or is discarded, you can never enqueue
   another job with the same unique key.
 
+  ## How to fix
+
+  Replace `:all` with a named state group or explicit states:
+
+      # Use :incomplete to prevent concurrent execution
+      use Oban.Worker,
+        queue: :default,
+        unique: [fields: [:args], states: :incomplete]
+
+      # Or use explicit states
+      use Oban.Worker,
+        queue: :default,
+        unique: [fields: [:args], states: [:available, :scheduled, :executing, :retryable]]
+
   See [Oban unique jobs](https://hexdocs.pm/oban/unique_jobs.html).
 
-  ## Examples
+  ## Configuration
 
-  Bad - prevents re-enqueueing forever:
-      unique: [fields: [:args], states: :all]
+  In `.oban_doctor.exs`:
 
-  Good - use a named group:
-      unique: [fields: [:args], states: :incomplete]
+      checks: [
+        state_group_usage: [
+          # Disable the check entirely
+          enabled: false,
 
-  Good - explicit states:
-      unique: [fields: [:args], states: [:available, :scheduled, :executing, :retryable]]
+          # Or exclude specific workers from this check
+          excluded_workers: [MyApp.Workers.LegacyWorker]
+        ]
+      ]
   """
 
   use ObanDoctor.Check, category: :worker

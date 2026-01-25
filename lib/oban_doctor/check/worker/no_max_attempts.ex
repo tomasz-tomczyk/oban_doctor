@@ -11,15 +11,27 @@ defmodule ObanDoctor.Check.Worker.NoMaxAttempts do
   - Expected failure modes (network issues vs bugs)
   - Time sensitivity of the job
 
+  ## How to fix
+
+  Add `max_attempts` to your worker definition:
+
+      use Oban.Worker, queue: :default, max_attempts: 3
+
   See [Oban.Worker options](https://hexdocs.pm/oban/Oban.Worker.html#module-defining-workers).
 
-  ## Examples
+  ## Configuration
 
-  Using default (20 attempts):
-      use Oban.Worker, queue: :default
+  In `.oban_doctor.exs`:
 
-  Explicit reasonable limit:
-      use Oban.Worker, queue: :default, max_attempts: 3
+      checks: [
+        no_max_attempts: [
+          # Disable the check entirely
+          enabled: false,
+
+          # Or exclude specific workers from this check
+          excluded_workers: [MyApp.Workers.LegacyWorker]
+        ]
+      ]
   """
 
   use ObanDoctor.Check, category: :worker

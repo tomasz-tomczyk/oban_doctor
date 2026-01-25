@@ -5,11 +5,33 @@ defmodule ObanDoctor.Check.Config.MissingPruner do
   Without a pruner, completed and discarded jobs accumulate in the database
   indefinitely, leading to storage growth and performance degradation over time.
 
-  Accepts either:
-  - `Oban.Plugins.Pruner` (standard Oban)
-  - `Oban.Pro.Plugins.DynamicPruner` (Oban Pro)
+  ## How to fix
+
+  Add a pruner plugin to your Oban configuration:
+
+      config :my_app, Oban,
+        plugins: [
+          {Oban.Plugins.Pruner, max_age: 60 * 60 * 24 * 7}  # 7 days
+        ],
+        queues: [default: 10]
+
+  If using Oban Pro, you can use `Oban.Pro.Plugins.DynamicPruner` instead.
 
   See [Oban Pruner plugin](https://hexdocs.pm/oban/Oban.Plugins.Pruner.html).
+
+  ## Configuration
+
+  In `.oban_doctor.exs`:
+
+      checks: [
+        missing_pruner: [
+          # Disable the check entirely
+          enabled: false,
+
+          # Or exclude specific Oban instances from this check
+          excluded_instances: [MyApp.SecondaryOban]
+        ]
+      ]
   """
 
   use ObanDoctor.Check, category: :config

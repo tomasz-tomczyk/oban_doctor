@@ -1,5 +1,7 @@
 # ObanDoctor
 
+[![Hex.pm](https://img.shields.io/hexpm/v/oban_doctor.svg)](https://hex.pm/packages/oban_doctor)
+[![Documentation](https://img.shields.io/badge/docs-hexdocs-blue.svg)](https://hexdocs.pm/oban_doctor/readme.html)
 [![Coverage Status](https://coveralls.io/repos/github/tomasz-tomczyk/oban_doctor/badge.svg?branch=main)](https://coveralls.io/github/tomasz-tomczyk/oban_doctor?branch=main)
 
 Static analysis tool for Oban workers and configuration. Catches misconfigurations and worker bugs at CI time through AST parsing—no runtime dependency on Oban required.
@@ -18,141 +20,97 @@ end
 
 ## Usage
 
-Run all worker checks:
+Run all checks:
 
 ```bash
-mix oban_doctor.check_workers
+mix oban_doctor
+```
+
+Or run specific check types:
+
+```bash
+mix oban_doctor.check_workers  # Worker checks only
+mix oban_doctor.check_config   # Config checks only
 ```
 
 Options:
 
 - `--format=json` - Output as JSON (for CI integration)
 - `--strict` - Treat warnings as errors (exit code 1)
+- `--verbose` - Show detailed output
 
 ## Checks
 
 ### Worker Checks
 
-#### MissingQueue
+| Check | Description |
+|-------|-------------|
+| [MissingQueue](https://hexdocs.pm/oban_doctor/ObanDoctor.Check.Worker.MissingQueue.html) | Detects workers using queues not defined in Oban configuration |
+| [StateGroupUsage](https://hexdocs.pm/oban_doctor/ObanDoctor.Check.Worker.StateGroupUsage.html) | Detects workers using the dangerous `:all` state group |
+| [UniquenessMissingStates](https://hexdocs.pm/oban_doctor/ObanDoctor.Check.Worker.UniquenessMissingStates.html) | Detects unique configs missing recommended states like `:retryable` |
+| [UniqueWithoutKeys](https://hexdocs.pm/oban_doctor/ObanDoctor.Check.Worker.UniqueWithoutKeys.html) | Detects unique constraints on `:args` without explicit `keys` |
+| [NoMaxAttempts](https://hexdocs.pm/oban_doctor/ObanDoctor.Check.Worker.NoMaxAttempts.html) | Detects workers using the default `max_attempts` of 20 |
 
-Detects workers using queues that are not defined in your Oban configuration. See [Oban queue configuration](https://hexdocs.pm/oban/Oban.html#module-configuring-queues).
+### Config Checks
 
-#### StateGroupUsage
-
-Detects workers using the `:all` state group in unique configuration. Oban provides named state groups:
-
-- `:successful` (default) - excludes cancelled/discarded, safe for most cases
-- `:incomplete` - only unfinished jobs, good for preventing concurrent execution
-- `:scheduled` - only scheduled jobs, useful for debouncing
-- `:all` - includes cancelled/discarded (DANGEROUS - jobs can never be re-enqueued)
-
-See [Oban unique jobs](https://hexdocs.pm/oban/unique_jobs.html).
-
-```elixir
-# Bad - prevents re-enqueueing forever
-use Oban.Worker, unique: [fields: [:args], states: :all]
-
-# Good - use a named group
-use Oban.Worker, unique: [fields: [:args], states: :incomplete]
-
-# Good - explicit states
-use Oban.Worker, unique: [fields: [:args], states: [:available, :scheduled, :executing, :retryable]]
-```
-
-#### UniquenessMissingStates
-
-Detects workers with explicit state lists that are missing recommended states. **Missing `:retryable` is a common issue** - when a job fails and enters retryable state (with backoff), a new job with the same unique key can be enqueued, causing duplicates during deployments or scaling.
-
-This check does NOT flag named groups (`:incomplete`, `:scheduled`, `:successful`) as these are valid Oban patterns. See [Oban unique jobs](https://hexdocs.pm/oban/unique_jobs.html).
-
-```elixir
-# Bad - missing :retryable causes duplicates during retries
-use Oban.Worker, unique: [fields: [:args], states: [:available, :scheduled, :executing]]
-
-# Good - includes all non-final states
-use Oban.Worker, unique: [fields: [:args], states: [:available, :scheduled, :executing, :retryable]]
-
-# Better - use a named group instead
-use Oban.Worker, unique: [fields: [:args], states: :incomplete]
-```
-
-#### UniqueWithoutKeys
-
-Detects workers with unique constraint on `:args` but no explicit `keys` option. Without `keys`, all args fields are used for uniqueness which may not be intentional. See [Oban unique jobs](https://hexdocs.pm/oban/unique_jobs.html).
-
-```elixir
-# Potentially problematic - uses ALL args fields
-use Oban.Worker, unique: [fields: [:args]]
-
-# Better - explicit about which args matter
-use Oban.Worker, unique: [fields: [:args], keys: [:user_id, :action]]
-```
-
-#### NoMaxAttempts
-
-Detects workers using the default `max_attempts` of 20. This is often too high and can waste resources on operations unlikely to succeed. See [Oban.Worker options](https://hexdocs.pm/oban/Oban.Worker.html#module-defining-workers).
-
-```elixir
-# Using default (20 attempts)
-use Oban.Worker, queue: :default
-
-# Explicit reasonable limit
-use Oban.Worker, queue: :default, max_attempts: 3
-```
+| Check | Description |
+|-------|-------------|
+| [InsertTriggerEnabled](https://hexdocs.pm/oban_doctor/ObanDoctor.Check.Config.InsertTriggerEnabled.html) | Detects Oban instances without `insert_trigger: false` (performance overhead) |
+| [MissingPruner](https://hexdocs.pm/oban_doctor/ObanDoctor.Check.Config.MissingPruner.html) | Detects Oban instances without a pruner plugin (jobs accumulate indefinitely) |
+| [NoReindexer](https://hexdocs.pm/oban_doctor/ObanDoctor.Check.Config.NoReindexer.html) | Detects Oban instances without the Reindexer plugin (index bloat) |
 
 ## Configuration
 
-Create a `.oban_doctor.exs` file in your project root to customize behavior. You can generate one with default settings:
+Create a `.oban_doctor.exs` file in your project root to customize behavior:
 
 ```bash
 mix oban_doctor.gen.config
 ```
 
-This creates a config file with all available checks listed and their default severities. If a config file already exists, you'll be prompted before overwriting.
-
-Example configuration:
+Example:
 
 ```elixir
 [
   checks: [
-    missing_queue: [enabled: true],
-    state_group_usage: [enabled: true],
-    uniqueness_missing_states: [enabled: true, severity: :info],
+    # Disable a check entirely
     unique_without_keys: [enabled: false],
-    no_max_attempts: [enabled: true]
+
+    # Override severity
+    no_max_attempts: [severity: :info],
+
+    # Exclude specific workers from a worker check
+    missing_queue: [
+      excluded_workers: [MyApp.Workers.LegacyWorker]
+    ],
+
+    # Exclude specific Oban instances from a config check
+    missing_pruner: [
+      excluded_instances: [MyApp.SecondaryOban]
+    ]
   ],
 
-  # Exclude specific workers from all checks
-  excluded_workers: [
-    MyApp.Workers.LegacyWorker
-  ],
+  # Exclude workers from ALL worker checks
+  excluded_workers: [MyApp.Workers.DeprecatedWorker],
 
-  # Exclude files matching these patterns
-  excluded_files: [
-    "test/support/"
-  ]
+  # Exclude files from ALL checks
+  excluded_files: ["test/support/"]
 ]
 ```
 
-### Configuration Options
-
-- `enabled` - Enable or disable a check (default: `true`)
-- `severity` - Override the default severity (`:error`, `:warning`, or `:info`)
-- `excluded_workers` - List of worker modules to skip
-- `excluded_files` - List of file path patterns to skip
+See the [Configuration Guide](https://hexdocs.pm/oban_doctor/configuration.html) for full documentation.
 
 ## CI Integration
 
 Add to your CI pipeline:
 
 ```bash
-mix oban_doctor.check_workers --strict
+mix oban_doctor --strict
 ```
 
 For JSON output (useful for custom reporting):
 
 ```bash
-mix oban_doctor.check_workers --format=json
+mix oban_doctor --format=json
 ```
 
 Exit codes:
@@ -162,4 +120,4 @@ Exit codes:
 
 ## License
 
-MIT
+Apache 2.0

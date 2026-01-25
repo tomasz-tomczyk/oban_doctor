@@ -8,15 +8,29 @@ defmodule ObanDoctor.Check.Worker.UniqueWithoutKeys do
   1. Args contain dynamic fields (timestamps, UUIDs) that should be ignored
   2. You want uniqueness based on only specific business identifiers
 
+  ## How to fix
+
+  Add explicit `keys` to specify which args matter for uniqueness:
+
+      use Oban.Worker,
+        queue: :default,
+        unique: [fields: [:args], keys: [:user_id, :action]]
+
   See [Oban unique jobs](https://hexdocs.pm/oban/unique_jobs.html).
 
-  ## Examples
+  ## Configuration
 
-  Potentially problematic:
-      unique: [fields: [:args]]  # Uses ALL args fields
+  In `.oban_doctor.exs`:
 
-  Better - explicit about which args matter:
-      unique: [fields: [:args], keys: [:user_id, :action]]
+      checks: [
+        unique_without_keys: [
+          # Disable the check entirely
+          enabled: false,
+
+          # Or exclude specific workers from this check
+          excluded_workers: [MyApp.Workers.LegacyWorker]
+        ]
+      ]
   """
 
   use ObanDoctor.Check, category: :worker

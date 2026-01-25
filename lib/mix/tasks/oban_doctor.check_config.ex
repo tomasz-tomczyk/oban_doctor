@@ -94,7 +94,16 @@ defmodule Mix.Tasks.ObanDoctor.CheckConfig do
   end
 
   defp run_check(check, context, config) do
-    issues = check.run(context)
+    # Filter instances for this specific check
+    excluded_for_check = Config.excluded_instances_for_check(config, check.id())
+
+    filtered_configs =
+      Enum.reject(context.oban_configs, fn oban_config ->
+        oban_config.name in excluded_for_check
+      end)
+
+    check_context = %{context | oban_configs: filtered_configs}
+    issues = check.run(check_context)
 
     # Apply severity override if configured
     case Config.severity_override(config, check.id()) do

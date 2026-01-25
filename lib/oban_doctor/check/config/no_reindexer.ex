@@ -8,7 +8,32 @@ defmodule ObanDoctor.Check.Config.NoReindexer do
   Without periodic reindexing, indexes can become bloated, especially in
   high-throughput systems with frequent job insertions and completions.
 
+  ## How to fix
+
+  Add the Reindexer plugin to your Oban configuration:
+
+      config :my_app, Oban,
+        plugins: [
+          Oban.Plugins.Pruner,
+          Oban.Plugins.Reindexer
+        ],
+        queues: [default: 10]
+
   See [Oban Reindexer plugin](https://hexdocs.pm/oban/Oban.Plugins.Reindexer.html).
+
+  ## Configuration
+
+  In `.oban_doctor.exs`:
+
+      checks: [
+        no_reindexer: [
+          # Disable the check entirely
+          enabled: false,
+
+          # Or exclude specific Oban instances from this check
+          excluded_instances: [MyApp.SecondaryOban]
+        ]
+      ]
   """
 
   use ObanDoctor.Check, category: :config

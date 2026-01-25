@@ -73,22 +73,25 @@ defmodule ObanDoctor.ConfigFile do
 
     """
     # ObanDoctor Configuration
-    # See https://github.com/your-org/oban_doctor for documentation
+    # See https://hexdocs.pm/oban_doctor/configuration.html for documentation
 
     [
       # Configure individual checks
-      # Set enabled: false to disable a check
-      # Set severity: :warning to override default severity
+      # Options per check:
+      #   enabled: false              - disable the check entirely
+      #   severity: :warning          - override default severity
+      #   excluded_workers: [...]     - exclude workers (worker checks only)
+      #   excluded_instances: [...]   - exclude Oban instances (config checks only)
       checks: [
     #{checks_section}
       ],
 
-      # Exclude specific workers from all checks
+      # Exclude specific workers from ALL worker checks
       excluded_workers: [
         # MyApp.Workers.LegacyWorker
       ],
 
-      # Exclude files matching these patterns
+      # Exclude files matching these patterns from ALL checks
       excluded_files: [
         # "test/support/",
         # "_build/"

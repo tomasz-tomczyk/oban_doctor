@@ -4,7 +4,7 @@ defmodule ObanDoctor.MixProject do
   def project do
     [
       app: :oban_doctor,
-      version: "0.1.0",
+      version: "0.1.1",
       elixir: "~> 1.18",
       start_permanent: Mix.env() == :prod,
       deps: deps(),
@@ -55,14 +55,31 @@ defmodule ObanDoctor.MixProject do
   defp docs do
     [
       main: "readme",
-      extras: ["README.md"],
+      extras: [
+        "README.md",
+        "guides/configuration.md"
+      ],
       groups_for_modules: [
-        Checks: [
+        "Worker Checks": [
           ObanDoctor.Check.Worker.MissingQueue,
           ObanDoctor.Check.Worker.StateGroupUsage,
           ObanDoctor.Check.Worker.UniquenessMissingStates,
           ObanDoctor.Check.Worker.UniqueWithoutKeys,
           ObanDoctor.Check.Worker.NoMaxAttempts
+        ],
+        "Config Checks": [
+          ObanDoctor.Check.Config.InsertTriggerEnabled,
+          ObanDoctor.Check.Config.MissingPruner,
+          ObanDoctor.Check.Config.NoReindexer
+        ],
+        Internal: [
+          ObanDoctor.Check,
+          ObanDoctor.CLI.Output,
+          ObanDoctor.Config,
+          ObanDoctor.ConfigFile,
+          ObanDoctor.Issue,
+          ObanDoctor.ObanDiscovery,
+          ObanDoctor.WorkerDiscovery
         ]
       ]
     ]

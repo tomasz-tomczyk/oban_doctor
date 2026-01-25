@@ -84,6 +84,59 @@ defmodule ObanDoctor.ConfigTest do
     end
   end
 
+  describe "excluded_workers_for_check/2" do
+    test "returns empty list by default" do
+      config = Config.new()
+
+      assert Config.excluded_workers_for_check(config, :no_max_attempts) == []
+    end
+
+    test "returns workers excluded for specific check" do
+      config =
+        Config.from_keyword(
+          checks: [
+            no_max_attempts: [excluded_workers: [MyApp.Workers.LegacyWorker]],
+            missing_queue: [excluded_workers: [MyApp.Workers.OtherWorker]]
+          ]
+        )
+
+      assert Config.excluded_workers_for_check(config, :no_max_attempts) == [
+               MyApp.Workers.LegacyWorker
+             ]
+
+      assert Config.excluded_workers_for_check(config, :missing_queue) == [
+               MyApp.Workers.OtherWorker
+             ]
+
+      assert Config.excluded_workers_for_check(config, :state_group_usage) == []
+    end
+  end
+
+  describe "excluded_instances_for_check/2" do
+    test "returns empty list by default" do
+      config = Config.new()
+
+      assert Config.excluded_instances_for_check(config, :missing_pruner) == []
+    end
+
+    test "returns instances excluded for specific check" do
+      config =
+        Config.from_keyword(
+          checks: [
+            missing_pruner: [excluded_instances: [MyApp.SecondaryOban]],
+            no_reindexer: [excluded_instances: [MyApp.ThirdOban]]
+          ]
+        )
+
+      assert Config.excluded_instances_for_check(config, :missing_pruner) == [
+               MyApp.SecondaryOban
+             ]
+
+      assert Config.excluded_instances_for_check(config, :no_reindexer) == [MyApp.ThirdOban]
+      assert Config.excluded_instances_for_check(config, :insert_trigger_enabled) == []
+    end
+  end
+
   describe "from_keyword/1" do
     test "parses complete config" do
       keyword = [
@@ -102,6 +155,29 @@ defmodule ObanDoctor.ConfigTest do
       assert Config.check_enabled?(config, :no_max_attempts) == true
       assert Config.worker_excluded?(config, MyApp.LegacyWorker) == true
       assert Config.file_excluded?(config, "test/support/worker.ex") == true
+    end
+
+    test "parses per-check exclusions" do
+      keyword = [
+        checks: [
+          no_max_attempts: [
+            excluded_workers: [MyApp.Workers.LegacyWorker]
+          ],
+          missing_pruner: [
+            excluded_instances: [MyApp.SecondaryOban]
+          ]
+        ]
+      ]
+
+      config = Config.from_keyword(keyword)
+
+      assert Config.excluded_workers_for_check(config, :no_max_attempts) == [
+               MyApp.Workers.LegacyWorker
+             ]
+
+      assert Config.excluded_instances_for_check(config, :missing_pruner) == [
+               MyApp.SecondaryOban
+             ]
     end
 
     test "handles empty keyword list" do

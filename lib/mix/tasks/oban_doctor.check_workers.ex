@@ -114,7 +114,16 @@ defmodule Mix.Tasks.ObanDoctor.CheckWorkers do
   end
 
   defp run_check(check, context, config) do
-    issues = check.run(context)
+    # Filter workers for this specific check
+    excluded_for_check = Config.excluded_workers_for_check(config, check.id())
+
+    filtered_workers =
+      Enum.reject(context.workers, fn worker ->
+        worker.module in excluded_for_check
+      end)
+
+    check_context = %{context | workers: filtered_workers}
+    issues = check.run(check_context)
 
     # Apply severity override if configured
     case Config.severity_override(config, check.id()) do
