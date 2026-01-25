@@ -38,6 +38,8 @@ defmodule ObanDoctor.Check.Config.NoReindexer do
 
   use ObanDoctor.Check, category: :config
 
+  alias ObanDoctor.Check.Config.Helpers
+
   @impl true
   def id, do: :no_reindexer
 
@@ -51,46 +53,17 @@ defmodule ObanDoctor.Check.Config.NoReindexer do
 
   @impl true
   def run(context) do
-    oban_configs = Map.get(context, :oban_configs, [])
-
-    # Group configs by repo - Reindexer only needs to be configured once per repo
-    # Configs with nil repo are treated individually (can't determine if they share a repo)
-    {with_repo, without_repo} = Enum.split_with(oban_configs, &(&1.repo != nil))
-
-    repos_with_reindexer =
-      with_repo
-      |> Enum.filter(&has_reindexer?/1)
-      |> Enum.map(& &1.repo)
-      |> MapSet.new()
-
-    # For configs with a repo, only flag if no instance for that repo has Reindexer
-    repo_issues =
-      with_repo
-      |> Enum.filter(fn config ->
-        config.repo not in repos_with_reindexer
-      end)
-      |> Enum.uniq_by(& &1.repo)
-      |> Enum.map(&build_issue/1)
-
-    # For configs without a repo, check individually (legacy behavior)
-    no_repo_issues =
-      without_repo
-      |> Enum.filter(&missing_reindexer?/1)
-      |> Enum.map(&build_issue/1)
-
-    repo_issues ++ no_repo_issues
+    context
+    |> Map.get(:oban_configs, [])
+    |> Helpers.find_configs_missing_plugin(&has_reindexer?/1, &build_issue/1)
   end
 
   defp has_reindexer?(%{plugins: plugins}) do
     Oban.Plugins.Reindexer in plugins
   end
 
-  defp missing_reindexer?(%{plugins: plugins}) do
-    Oban.Plugins.Reindexer not in plugins
-  end
-
   defp build_issue(config) do
-    instance_name = format_instance_name(config.name)
+    instance_name = Helpers.format_instance_name(config.name)
 
     Issue.new(
       check: __MODULE__,
@@ -105,7 +78,4 @@ defmodule ObanDoctor.Check.Config.NoReindexer do
       }
     )
   end
-
-  defp format_instance_name(Oban), do: "Oban"
-  defp format_instance_name(name), do: inspect(name)
 end
