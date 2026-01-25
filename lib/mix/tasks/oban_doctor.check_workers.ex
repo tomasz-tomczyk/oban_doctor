@@ -33,7 +33,7 @@ defmodule Mix.Tasks.ObanDoctor.CheckWorkers do
   alias ObanDoctor.Config
   alias ObanDoctor.ConfigFile
   alias ObanDoctor.WorkerDiscovery
-  alias ObanDoctor.ObanConfigDiscovery
+  alias ObanDoctor.ObanDiscovery
   alias ObanDoctor.Check.Worker.MissingQueue
   alias ObanDoctor.Check.Worker.UniquenessMissingStates
   alias ObanDoctor.Check.Worker.StateGroupUsage
@@ -73,7 +73,7 @@ defmodule Mix.Tasks.ObanDoctor.CheckWorkers do
     workers = filter_excluded_workers(workers, config)
 
     IO.puts("Discovering defined queues...")
-    defined_queues = ObanConfigDiscovery.discover_queues(project_root)
+    defined_queues = ObanDiscovery.discover_queues(project_root)
 
     IO.puts(
       "Found #{MapSet.size(defined_queues)} defined queues: #{inspect(MapSet.to_list(defined_queues))}"

@@ -28,7 +28,7 @@ defmodule ObanDoctor do
   """
 
   alias ObanDoctor.WorkerDiscovery
-  alias ObanDoctor.ObanConfigDiscovery
+  alias ObanDoctor.ObanDiscovery
 
   @doc """
   Discovers all Oban workers in the given project root.
@@ -41,6 +41,13 @@ defmodule ObanDoctor do
   Discovers all defined Oban queues from config files.
   """
   def discover_queues(root_path \\ File.cwd!()) do
-    ObanConfigDiscovery.discover_queues(root_path)
+    ObanDiscovery.discover_queues(root_path)
+  end
+
+  @doc """
+  Discovers all Oban instance configurations from config files.
+  """
+  def discover_oban_configs(root_path \\ File.cwd!()) do
+    ObanDiscovery.discover_oban_configs(root_path)
   end
 end

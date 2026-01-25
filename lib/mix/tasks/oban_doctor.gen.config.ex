@@ -21,13 +21,21 @@ defmodule Mix.Tasks.ObanDoctor.Gen.Config do
   alias ObanDoctor.Check.Worker.StateGroupUsage
   alias ObanDoctor.Check.Worker.UniqueWithoutKeys
   alias ObanDoctor.Check.Worker.NoMaxAttempts
+  alias ObanDoctor.Check.Config.InsertTriggerEnabled
+  alias ObanDoctor.Check.Config.MissingPruner
+  alias ObanDoctor.Check.Config.NoReindexer
 
   @all_checks [
+    # Worker checks
     MissingQueue,
     StateGroupUsage,
     UniquenessMissingStates,
     UniqueWithoutKeys,
-    NoMaxAttempts
+    NoMaxAttempts,
+    # Config checks
+    InsertTriggerEnabled,
+    MissingPruner,
+    NoReindexer
   ]
 
   @impl Mix.Task
