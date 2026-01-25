@@ -86,9 +86,30 @@ defmodule ObanDoctor.Check.Worker.UniqueWithoutKeysTest do
 
     test "detects multiple workers with args but no keys" do
       workers = [
-        %{module: MyApp.Workers.Worker1, file: "w1.ex", line: 1, queue: :default, unique: [fields: [:args]], max_attempts: nil},
-        %{module: MyApp.Workers.Worker2, file: "w2.ex", line: 1, queue: :default, unique: [fields: [:args], keys: [:id]], max_attempts: nil},
-        %{module: MyApp.Workers.Worker3, file: "w3.ex", line: 1, queue: :default, unique: [fields: [:args, :worker]], max_attempts: nil}
+        %{
+          module: MyApp.Workers.Worker1,
+          file: "w1.ex",
+          line: 1,
+          queue: :default,
+          unique: [fields: [:args]],
+          max_attempts: nil
+        },
+        %{
+          module: MyApp.Workers.Worker2,
+          file: "w2.ex",
+          line: 1,
+          queue: :default,
+          unique: [fields: [:args], keys: [:id]],
+          max_attempts: nil
+        },
+        %{
+          module: MyApp.Workers.Worker3,
+          file: "w3.ex",
+          line: 1,
+          queue: :default,
+          unique: [fields: [:args, :worker]],
+          max_attempts: nil
+        }
       ]
 
       context = %{workers: workers}

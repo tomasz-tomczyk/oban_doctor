@@ -67,9 +67,30 @@ defmodule ObanDoctor.Check.Worker.NoMaxAttemptsTest do
 
     test "detects multiple workers without max_attempts" do
       workers = [
-        %{module: MyApp.Workers.Worker1, file: "w1.ex", line: 1, queue: :default, unique: nil, max_attempts: nil},
-        %{module: MyApp.Workers.Worker2, file: "w2.ex", line: 1, queue: :default, unique: nil, max_attempts: 5},
-        %{module: MyApp.Workers.Worker3, file: "w3.ex", line: 1, queue: :default, unique: nil, max_attempts: nil}
+        %{
+          module: MyApp.Workers.Worker1,
+          file: "w1.ex",
+          line: 1,
+          queue: :default,
+          unique: nil,
+          max_attempts: nil
+        },
+        %{
+          module: MyApp.Workers.Worker2,
+          file: "w2.ex",
+          line: 1,
+          queue: :default,
+          unique: nil,
+          max_attempts: 5
+        },
+        %{
+          module: MyApp.Workers.Worker3,
+          file: "w3.ex",
+          line: 1,
+          queue: :default,
+          unique: nil,
+          max_attempts: nil
+        }
       ]
 
       context = %{workers: workers}

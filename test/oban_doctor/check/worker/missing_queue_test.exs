@@ -78,9 +78,30 @@ defmodule ObanDoctor.Check.Worker.MissingQueueTest do
 
     test "detects multiple workers with undefined queues" do
       workers = [
-        %{module: MyApp.Workers.Worker1, file: "w1.ex", line: 1, queue: :bad1, unique: nil, max_attempts: nil},
-        %{module: MyApp.Workers.Worker2, file: "w2.ex", line: 1, queue: :default, unique: nil, max_attempts: nil},
-        %{module: MyApp.Workers.Worker3, file: "w3.ex", line: 1, queue: :bad2, unique: nil, max_attempts: nil}
+        %{
+          module: MyApp.Workers.Worker1,
+          file: "w1.ex",
+          line: 1,
+          queue: :bad1,
+          unique: nil,
+          max_attempts: nil
+        },
+        %{
+          module: MyApp.Workers.Worker2,
+          file: "w2.ex",
+          line: 1,
+          queue: :default,
+          unique: nil,
+          max_attempts: nil
+        },
+        %{
+          module: MyApp.Workers.Worker3,
+          file: "w3.ex",
+          line: 1,
+          queue: :bad2,
+          unique: nil,
+          max_attempts: nil
+        }
       ]
 
       context = %{

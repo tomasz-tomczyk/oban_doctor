@@ -71,10 +71,11 @@ defmodule ObanDoctor.Config do
       keyword
       |> Keyword.get(:checks, [])
       |> Enum.map(fn {check_id, opts} ->
-        {check_id, %{
-          enabled: Keyword.get(opts, :enabled, true),
-          severity: Keyword.get(opts, :severity)
-        }}
+        {check_id,
+         %{
+           enabled: Keyword.get(opts, :enabled, true),
+           severity: Keyword.get(opts, :severity)
+         }}
       end)
       |> Map.new()
 

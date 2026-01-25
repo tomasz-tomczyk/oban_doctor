@@ -74,7 +74,10 @@ defmodule Mix.Tasks.ObanDoctor.CheckWorkers do
 
     IO.puts("Discovering defined queues...")
     defined_queues = ObanConfigDiscovery.discover_queues(project_root)
-    IO.puts("Found #{MapSet.size(defined_queues)} defined queues: #{inspect(MapSet.to_list(defined_queues))}")
+
+    IO.puts(
+      "Found #{MapSet.size(defined_queues)} defined queues: #{inspect(MapSet.to_list(defined_queues))}"
+    )
 
     IO.puts("")
     IO.puts("Running worker checks...")

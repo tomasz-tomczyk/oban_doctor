@@ -50,7 +50,11 @@ defmodule ObanDoctor.CLI.Output do
     |> Enum.group_by(& &1.severity)
     |> Enum.each(fn {severity, severity_issues} ->
       IO.puts("")
-      IO.puts(colorize("#{String.upcase(to_string(severity))}S (#{length(severity_issues)})", severity))
+
+      IO.puts(
+        colorize("#{String.upcase(to_string(severity))}S (#{length(severity_issues)})", severity)
+      )
+
       IO.puts(String.duplicate("-", 60))
 
       Enum.each(severity_issues, &print_issue/1)
