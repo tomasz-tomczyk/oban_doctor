@@ -36,6 +36,8 @@ defmodule ObanDoctor.Check.Config.MissingPruner do
 
   use ObanDoctor.Check, category: :config
 
+  alias ObanDoctor.Check.Config.Helpers
+
   @pruner_plugins [
     Oban.Plugins.Pruner,
     Oban.Pro.Plugins.DynamicPruner
@@ -54,19 +56,17 @@ defmodule ObanDoctor.Check.Config.MissingPruner do
 
   @impl true
   def run(context) do
-    oban_configs = Map.get(context, :oban_configs, [])
-
-    oban_configs
-    |> Enum.filter(&missing_pruner?/1)
-    |> Enum.map(&build_issue/1)
+    context
+    |> Map.get(:oban_configs, [])
+    |> Helpers.find_configs_missing_plugin(&has_pruner?/1, &build_issue/1)
   end
 
-  defp missing_pruner?(%{plugins: plugins}) do
-    not Enum.any?(plugins, fn plugin -> plugin in @pruner_plugins end)
+  defp has_pruner?(%{plugins: plugins}) do
+    Enum.any?(plugins, fn plugin -> plugin in @pruner_plugins end)
   end
 
   defp build_issue(config) do
-    instance_name = format_instance_name(config.name)
+    instance_name = Helpers.format_instance_name(config.name)
 
     Issue.new(
       check: __MODULE__,
@@ -81,7 +81,4 @@ defmodule ObanDoctor.Check.Config.MissingPruner do
       }
     )
   end
-
-  defp format_instance_name(Oban), do: "Oban"
-  defp format_instance_name(name), do: inspect(name)
 end
