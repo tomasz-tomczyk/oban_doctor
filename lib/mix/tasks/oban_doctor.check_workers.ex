@@ -11,6 +11,7 @@ defmodule Mix.Tasks.ObanDoctor.CheckWorkers do
 
     * `--format` - Output format: `text` (default) or `json`
     * `--strict` - Treat warnings as errors (exit code 1)
+    * `--verbose` - Show all issues (default: shows first 3 per check type)
 
   ## Checks
 
@@ -53,12 +54,13 @@ defmodule Mix.Tasks.ObanDoctor.CheckWorkers do
   def run(args) do
     {opts, _, _} =
       OptionParser.parse(args,
-        strict: [format: :string, strict: :boolean],
-        aliases: [f: :format, s: :strict]
+        strict: [format: :string, strict: :boolean, verbose: :boolean],
+        aliases: [f: :format, s: :strict, v: :verbose]
       )
 
     format = parse_format(Keyword.get(opts, :format, "text"))
     strict = Keyword.get(opts, :strict, false)
+    verbose = Keyword.get(opts, :verbose, false)
 
     project_root = File.cwd!()
 
@@ -95,7 +97,7 @@ defmodule Mix.Tasks.ObanDoctor.CheckWorkers do
       |> Enum.filter(fn check -> Config.check_enabled?(config, check.id()) end)
       |> Enum.flat_map(fn check -> run_check(check, context, config) end)
 
-    Output.print_issues(issues, format: format)
+    Output.print_issues(issues, format: format, verbose: verbose)
 
     exit_code = Output.exit_code(issues, strict: strict)
 
