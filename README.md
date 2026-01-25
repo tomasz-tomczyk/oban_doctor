@@ -13,7 +13,7 @@ Add `oban_doctor` to your list of dependencies in `mix.exs`:
 ```elixir
 def deps do
   [
-    {:oban_doctor, "~> 0.1.0", only: [:dev, :test], runtime: false}
+    {:oban_doctor, "~> 0.1", only: [:dev, :test], runtime: false}
   ]
 end
 ```
@@ -43,21 +43,21 @@ Options:
 
 ### Worker Checks
 
-| Check | Description |
-|-------|-------------|
-| [MissingQueue](https://hexdocs.pm/oban_doctor/ObanDoctor.Check.Worker.MissingQueue.html) | Detects workers using queues not defined in Oban configuration |
-| [StateGroupUsage](https://hexdocs.pm/oban_doctor/ObanDoctor.Check.Worker.StateGroupUsage.html) | Detects workers using the dangerous `:all` state group |
+| Check                                                                                                          | Description                                                         |
+| -------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------- |
+| [MissingQueue](https://hexdocs.pm/oban_doctor/ObanDoctor.Check.Worker.MissingQueue.html)                       | Detects workers using queues not defined in Oban configuration      |
+| [StateGroupUsage](https://hexdocs.pm/oban_doctor/ObanDoctor.Check.Worker.StateGroupUsage.html)                 | Detects workers using the dangerous `:all` state group              |
 | [UniquenessMissingStates](https://hexdocs.pm/oban_doctor/ObanDoctor.Check.Worker.UniquenessMissingStates.html) | Detects unique configs missing recommended states like `:retryable` |
-| [UniqueWithoutKeys](https://hexdocs.pm/oban_doctor/ObanDoctor.Check.Worker.UniqueWithoutKeys.html) | Detects unique constraints on `:args` without explicit `keys` |
-| [NoMaxAttempts](https://hexdocs.pm/oban_doctor/ObanDoctor.Check.Worker.NoMaxAttempts.html) | Detects workers using the default `max_attempts` of 20 |
+| [UniqueWithoutKeys](https://hexdocs.pm/oban_doctor/ObanDoctor.Check.Worker.UniqueWithoutKeys.html)             | Detects unique constraints on `:args` without explicit `keys`       |
+| [NoMaxAttempts](https://hexdocs.pm/oban_doctor/ObanDoctor.Check.Worker.NoMaxAttempts.html)                     | Detects workers using the default `max_attempts` of 20              |
 
 ### Config Checks
 
-| Check | Description |
-|-------|-------------|
+| Check                                                                                                    | Description                                                                   |
+| -------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------- |
 | [InsertTriggerEnabled](https://hexdocs.pm/oban_doctor/ObanDoctor.Check.Config.InsertTriggerEnabled.html) | Detects Oban instances without `insert_trigger: false` (performance overhead) |
-| [MissingPruner](https://hexdocs.pm/oban_doctor/ObanDoctor.Check.Config.MissingPruner.html) | Detects Oban instances without a pruner plugin (jobs accumulate indefinitely) |
-| [NoReindexer](https://hexdocs.pm/oban_doctor/ObanDoctor.Check.Config.NoReindexer.html) | Detects Oban instances without the Reindexer plugin (index bloat) |
+| [MissingPruner](https://hexdocs.pm/oban_doctor/ObanDoctor.Check.Config.MissingPruner.html)               | Detects Oban instances without a pruner plugin (jobs accumulate indefinitely) |
+| [NoReindexer](https://hexdocs.pm/oban_doctor/ObanDoctor.Check.Config.NoReindexer.html)                   | Detects Oban instances without the Reindexer plugin (index bloat)             |
 
 ## Configuration
 
