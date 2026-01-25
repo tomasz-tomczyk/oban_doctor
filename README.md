@@ -1,10 +1,14 @@
+<picture>
+  <img src="./logo.png" alt="Oban Doctor logo" />
+</picture>
+
 # ObanDoctor
 
 [![Hex.pm](https://img.shields.io/hexpm/v/oban_doctor.svg)](https://hex.pm/packages/oban_doctor)
 [![Documentation](https://img.shields.io/badge/docs-hexdocs-blue.svg)](https://hexdocs.pm/oban_doctor/readme.html)
 [![Coverage Status](https://coveralls.io/repos/github/tomasz-tomczyk/oban_doctor/badge.svg?branch=main)](https://coveralls.io/github/tomasz-tomczyk/oban_doctor?branch=main)
 
-Static analysis tool for Oban workers and configuration. Catches misconfigurations and worker bugs at CI time through AST parsing—no runtime dependency on Oban required.
+Static analysis tool for Oban workers and configuration. Catches misconfigurations and worker bugs at CI time through AST parsing. Based on lessons learnt over many years of happily using Oban.
 
 ## Installation
 
