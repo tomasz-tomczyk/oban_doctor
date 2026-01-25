@@ -498,6 +498,110 @@ defmodule ObanDoctor.ObanDiscoveryTest do
       [config] = configs
       assert Oban.Plugins.Pruner in config.plugins
     end
+
+    test "extracts plugins from list concatenation with dynamic part" do
+      tmp_dir = create_temp_project()
+
+      # This is common in runtime.exs: static plugins ++ conditional plugins
+      config_content = """
+      import Config
+
+      is_prod? = config_env() == :prod
+
+      config :my_app, Oban,
+        queues: [default: 10],
+        plugins:
+          [
+            Oban.Plugins.Pruner,
+            {Oban.Plugins.Reindexer, schedule: "@weekly"}
+          ] ++
+            if(is_prod?,
+              do: [Oban.Plugins.SomeProPlugin],
+              else: []
+            )
+      """
+
+      write_config(tmp_dir, "config/runtime.exs", config_content)
+
+      configs = ObanDiscovery.discover_oban_configs(tmp_dir)
+
+      assert length(configs) == 1
+      [config] = configs
+      # Should extract plugins from the static part of the concatenation
+      assert Oban.Plugins.Pruner in config.plugins
+      assert Oban.Plugins.Reindexer in config.plugins
+    end
+
+    test "extracts repo from config" do
+      tmp_dir = create_temp_project()
+
+      config_content = """
+      import Config
+
+      config :my_app, Oban,
+        repo: MyApp.Repo,
+        queues: [default: 10],
+        plugins: []
+      """
+
+      write_config(tmp_dir, "config/config.exs", config_content)
+
+      configs = ObanDiscovery.discover_oban_configs(tmp_dir)
+
+      assert length(configs) == 1
+      [config] = configs
+      assert config.repo == MyApp.Repo
+    end
+
+    test "returns nil repo when not set" do
+      tmp_dir = create_temp_project()
+
+      config_content = """
+      import Config
+
+      config :my_app, Oban,
+        queues: [default: 10],
+        plugins: []
+      """
+
+      write_config(tmp_dir, "config/config.exs", config_content)
+
+      configs = ObanDiscovery.discover_oban_configs(tmp_dir)
+
+      assert length(configs) == 1
+      [config] = configs
+      assert config.repo == nil
+    end
+
+    test "merges repo across config files" do
+      tmp_dir = create_temp_project()
+
+      config_content = """
+      import Config
+
+      config :my_app, Oban,
+        repo: MyApp.Repo,
+        queues: [default: 10],
+        plugins: []
+      """
+
+      runtime_content = """
+      import Config
+
+      config :my_app, Oban,
+        queues: [default: 10, emails: 5]
+      """
+
+      write_config(tmp_dir, "config/config.exs", config_content)
+      write_config(tmp_dir, "config/runtime.exs", runtime_content)
+
+      configs = ObanDiscovery.discover_oban_configs(tmp_dir)
+
+      assert length(configs) == 1
+      [config] = configs
+      # repo from config.exs should be preserved
+      assert config.repo == MyApp.Repo
+    end
   end
 
   # Helper functions
