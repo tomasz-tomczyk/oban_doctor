@@ -95,18 +95,20 @@ defmodule ObanDoctor.ObanDiscovery do
   @doc """
   Checks if the project has Oban Pro as a dependency.
 
-  Parses mix.exs to look for :oban_pro in deps.
+  Parses mix.exs files (including umbrella apps) to look for :oban_pro in deps.
   """
   def has_oban_pro?(root_path) do
-    mix_exs_path = Path.join(root_path, "mix.exs")
+    mix_files = [
+      Path.join(root_path, "mix.exs")
+      | Path.wildcard(Path.join(root_path, "apps/*/mix.exs"))
+    ]
 
-    case File.read(mix_exs_path) do
-      {:ok, content} ->
-        content =~ ~r/:oban_pro\b/
-
-      {:error, _} ->
-        false
-    end
+    Enum.any?(mix_files, fn mix_exs_path ->
+      case File.read(mix_exs_path) do
+        {:ok, content} -> content =~ ~r/:oban_pro\b/
+        {:error, _} -> false
+      end
+    end)
   end
 
   defp extract_oban_configs_from_file(file_path) do
