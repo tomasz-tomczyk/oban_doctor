@@ -9,6 +9,7 @@ defmodule ObanDoctor.Check.Config.NoReindexerTest do
         %{
           name: Oban,
           app: :my_app,
+          repo: MyApp.Repo,
           queues: [:default],
           plugins: [Oban.Plugins.Pruner],
           insert_trigger: false,
@@ -35,6 +36,7 @@ defmodule ObanDoctor.Check.Config.NoReindexerTest do
         %{
           name: Oban,
           app: :my_app,
+          repo: MyApp.Repo,
           queues: [:default],
           plugins: [Oban.Plugins.Reindexer],
           insert_trigger: false,
@@ -55,6 +57,7 @@ defmodule ObanDoctor.Check.Config.NoReindexerTest do
         %{
           name: Oban,
           app: :my_app,
+          repo: MyApp.Repo,
           queues: [:default],
           plugins: [],
           insert_trigger: false,
@@ -70,11 +73,110 @@ defmodule ObanDoctor.Check.Config.NoReindexerTest do
       assert length(issues) == 1
     end
 
-    test "detects multiple instances missing reindexer" do
+    test "no issue when another instance with same repo has Reindexer" do
       oban_configs = [
         %{
           name: Oban,
           app: :my_app,
+          repo: MyApp.Repo,
+          queues: [:default],
+          plugins: [Oban.Plugins.Reindexer],
+          insert_trigger: false,
+          file: "config/config.exs",
+          line: 10
+        },
+        %{
+          name: MyApp.SecondaryOban,
+          app: :my_app,
+          repo: MyApp.Repo,
+          queues: [:sync],
+          plugins: [Oban.Plugins.Pruner],
+          insert_trigger: false,
+          file: "config/config.exs",
+          line: 20
+        }
+      ]
+
+      context = %{oban_configs: oban_configs}
+
+      issues = NoReindexer.run(context)
+
+      # No issues - same repo, one instance has Reindexer
+      assert issues == []
+    end
+
+    test "returns one issue per repo when no instance has Reindexer" do
+      oban_configs = [
+        %{
+          name: Oban,
+          app: :my_app,
+          repo: MyApp.Repo,
+          queues: [:default],
+          plugins: [Oban.Plugins.Pruner],
+          insert_trigger: false,
+          file: "config/config.exs",
+          line: 10
+        },
+        %{
+          name: MyApp.SecondaryOban,
+          app: :my_app,
+          repo: MyApp.Repo,
+          queues: [:sync],
+          plugins: [],
+          insert_trigger: false,
+          file: "config/config.exs",
+          line: 20
+        }
+      ]
+
+      context = %{oban_configs: oban_configs}
+
+      issues = NoReindexer.run(context)
+
+      # Only one issue for the repo, not two
+      assert length(issues) == 1
+    end
+
+    test "detects issues for different repos independently" do
+      oban_configs = [
+        %{
+          name: Oban,
+          app: :my_app,
+          repo: MyApp.Repo,
+          queues: [:default],
+          plugins: [Oban.Plugins.Reindexer],
+          insert_trigger: false,
+          file: "config/config.exs",
+          line: 10
+        },
+        %{
+          name: Reporting.Oban,
+          app: :reporting,
+          repo: Reporting.Repo,
+          queues: [:sync],
+          plugins: [Oban.Plugins.Pruner],
+          insert_trigger: false,
+          file: "config/config.exs",
+          line: 20
+        }
+      ]
+
+      context = %{oban_configs: oban_configs}
+
+      issues = NoReindexer.run(context)
+
+      # Only Reporting.Repo is missing Reindexer
+      assert length(issues) == 1
+      [issue] = issues
+      assert issue.meta.instance == Reporting.Oban
+    end
+
+    test "handles instances without repo (nil) individually" do
+      oban_configs = [
+        %{
+          name: Oban,
+          app: :my_app,
+          repo: nil,
           queues: [:default],
           plugins: [Oban.Plugins.Pruner],
           insert_trigger: false,
@@ -84,20 +186,12 @@ defmodule ObanDoctor.Check.Config.NoReindexerTest do
         %{
           name: Reporting.Oban,
           app: :reporting,
+          repo: nil,
           queues: [:sync],
-          plugins: [Oban.Plugins.Pruner, Oban.Plugins.Reindexer],
-          insert_trigger: false,
-          file: "config/config.exs",
-          line: 20
-        },
-        %{
-          name: Mailer.Oban,
-          app: :mailer,
-          queues: [:protocol],
           plugins: [],
           insert_trigger: false,
           file: "config/config.exs",
-          line: 30
+          line: 20
         }
       ]
 
@@ -105,11 +199,8 @@ defmodule ObanDoctor.Check.Config.NoReindexerTest do
 
       issues = NoReindexer.run(context)
 
+      # Both flagged individually since we can't determine if they share a repo
       assert length(issues) == 2
-      instances = Enum.map(issues, & &1.meta.instance)
-      assert Oban in instances
-      assert Mailer.Oban in instances
-      refute Reporting.Oban in instances
     end
 
     test "formats named instance correctly in message" do
@@ -117,6 +208,7 @@ defmodule ObanDoctor.Check.Config.NoReindexerTest do
         %{
           name: Reporting.Oban,
           app: :reporting,
+          repo: Reporting.Repo,
           queues: [:sync],
           plugins: [],
           insert_trigger: false,
