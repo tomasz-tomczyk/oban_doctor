@@ -22,10 +22,18 @@ defmodule ObanDoctor.Plugins.QueueMetrics do
 
   ### Telemetry
 
-  Emits `[:oban_doctor, :queue, :metrics]` with:
+  Emits `[:oban_doctor, :queue, :metrics]` with the same data as `metrics/2`:
 
-    * Measurements: `%{queue_count: integer}`
-    * Metadata: `%{metrics: map, oban_name: atom}`
+      :telemetry.attach("my-handler", [:oban_doctor, :queue, :metrics], fn _event, measurements, metadata, _config ->
+        # measurements = %{queue_count: 2}
+        # metadata = %{
+        #   oban_name: Oban,
+        #   metrics: %{
+        #     queues: [%{queue: :default, available: 5, executing: 2, limit: 10, ...}, ...],
+        #     total: %{available: 10, executing: 3, ...}
+        #   }
+        # }
+      end, nil)
 
   ## Standalone Usage
 
