@@ -141,8 +141,8 @@ defmodule ObanDoctor.Plugins.QueueMetricsTest do
 
     test "uses prefix from :conf option" do
       # This test verifies prefix is extracted from conf
-      # With default "oban" prefix from conf, it should work
-      conf = %{prefix: "oban", queues: [default: 10]}
+      # Prefix is the PostgreSQL schema (default: "public")
+      conf = %{prefix: "public", queues: [default: 10]}
       result = QueueMetrics.metrics(Repo, conf: conf)
       assert is_map(result)
     end
@@ -192,6 +192,50 @@ defmodule ObanDoctor.Plugins.QueueMetricsTest do
       # Missing states should be 0
       assert queue_stats.scheduled == 0
       assert queue_stats.executing == 0
+    end
+  end
+
+  describe "validate/1" do
+    test "accepts valid options" do
+      assert :ok = QueueMetrics.validate(interval: 5000)
+      assert :ok = QueueMetrics.validate(interval: 60_000, queues: [:default])
+      assert :ok = QueueMetrics.validate([])
+    end
+
+    test "rejects invalid interval" do
+      assert {:error, _} = QueueMetrics.validate(interval: -1)
+      assert {:error, _} = QueueMetrics.validate(interval: 0)
+      assert {:error, _} = QueueMetrics.validate(interval: "5000")
+    end
+  end
+
+  describe "telemetry" do
+    test "emits [:oban_doctor, :queue, :metrics] event" do
+      insert_job("default", "available")
+
+      ref = :telemetry_test.attach_event_handlers(self(), [[:oban_doctor, :queue, :metrics]])
+
+      # Get the running Oban's config
+      conf = Oban.config(ObanDoctor.TestOban)
+
+      # Start the plugin with a short interval
+      {:ok, pid} = QueueMetrics.start_link(conf: conf, name: :test_queue_metrics, interval: 100)
+
+      # Allow the spawned process to use the sandbox connection
+      Ecto.Adapters.SQL.Sandbox.allow(Repo, self(), pid)
+
+      # Trigger a poll
+      send(pid, :poll)
+
+      # Wait for telemetry event
+      assert_receive {[:oban_doctor, :queue, :metrics], ^ref, measurements, metadata}, 1000
+
+      assert is_integer(measurements.queue_count)
+      assert metadata.oban_name == ObanDoctor.TestOban
+      assert is_map(metadata.metrics)
+      assert is_list(metadata.metrics.queues)
+
+      GenServer.stop(pid)
     end
   end
 

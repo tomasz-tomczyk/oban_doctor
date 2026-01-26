@@ -2,9 +2,34 @@ defmodule ObanDoctor.Plugins.QueueMetrics do
   @moduledoc """
   Monitors queue depth and job counts across Oban queues.
 
-  ## Usage
+  ## As Oban Plugin
 
-  Query queue metrics using your Oban instance configuration:
+  Add to your Oban config for scheduled telemetry emission:
+
+      config :my_app, Oban,
+        plugins: [
+          {ObanDoctor.Plugins.QueueMetrics, interval: :timer.minutes(5)}
+        ]
+
+  The plugin automatically uses your Oban instance's configuration (repo, prefix,
+  queues, limits). Only the leader node (via `Oban.Peer`) executes the scheduled
+  check, ensuring metrics are emitted once across your cluster.
+
+  ### Plugin Options
+
+    * `:interval` - How often to emit telemetry in ms (default: 5 minutes)
+    * `:queues` - Filter to specific queues (default: all configured queues)
+
+  ### Telemetry
+
+  Emits `[:oban_doctor, :queue, :metrics]` with:
+
+    * Measurements: `%{queue_count: integer}`
+    * Metadata: `%{metrics: map, oban_name: atom}`
+
+  ## Standalone Usage
+
+  Query queue metrics directly without configuring the plugin:
 
       ObanDoctor.Plugins.QueueMetrics.metrics(MyApp.Repo, oban: Oban)
       #=> %{
@@ -44,9 +69,108 @@ defmodule ObanDoctor.Plugins.QueueMetrics do
       end)
   """
 
+  @behaviour Oban.Plugin
+
+  use GenServer
+
+  alias Oban.{Peer, Plugin, Validation}
+  alias __MODULE__, as: State
+
   import Ecto.Query
 
-  @default_prefix "oban"
+  require Logger
+
+  @type option ::
+          Plugin.option()
+          | {:interval, pos_integer()}
+          | {:queues, [atom()]}
+
+  defstruct [:conf, :timer, interval: :timer.minutes(5), queues: nil]
+
+  @default_prefix "public"
+
+  @doc false
+  @spec child_spec(Keyword.t()) :: Supervisor.child_spec()
+  def child_spec(opts), do: super(opts)
+
+  @impl Plugin
+  @spec start_link([option()]) :: GenServer.on_start()
+  def start_link(opts) do
+    {name, opts} = Keyword.pop(opts, :name)
+
+    GenServer.start_link(__MODULE__, struct!(State, opts), name: name)
+  end
+
+  @impl Plugin
+  def validate(opts) do
+    Validation.validate_schema(opts,
+      conf: :any,
+      name: :any,
+      interval: :pos_integer,
+      queues: {:list, :atom}
+    )
+  end
+
+  @impl GenServer
+  def init(state) do
+    Process.flag(:trap_exit, true)
+
+    :telemetry.execute([:oban, :plugin, :init], %{}, %{conf: state.conf, plugin: __MODULE__})
+
+    {:ok, schedule_poll(state)}
+  end
+
+  @impl GenServer
+  def terminate(_reason, %State{timer: timer}) do
+    if is_reference(timer), do: Process.cancel_timer(timer)
+
+    :ok
+  end
+
+  @impl GenServer
+  def handle_info(:poll, %State{conf: conf} = state) do
+    meta = %{conf: conf, plugin: __MODULE__}
+
+    :telemetry.span([:oban, :plugin], meta, fn ->
+      extra = check_leadership_and_emit(state)
+      {:ok, Map.merge(meta, extra)}
+    end)
+
+    {:noreply, schedule_poll(state)}
+  end
+
+  def handle_info(message, state) do
+    Logger.warning(
+      message: "Received unexpected message: #{inspect(message)}",
+      source: :oban_doctor,
+      module: __MODULE__
+    )
+
+    {:noreply, state}
+  end
+
+  defp schedule_poll(state) do
+    %{state | timer: Process.send_after(self(), :poll, state.interval)}
+  end
+
+  defp check_leadership_and_emit(%State{conf: conf, queues: queues_filter} = state) do
+    if Peer.leader?(conf) do
+      emit_metrics(state)
+      %{queues_filter: queues_filter}
+    else
+      %{}
+    end
+  end
+
+  defp emit_metrics(%State{conf: conf, queues: queues_filter}) do
+    metrics = metrics(conf.repo, conf: conf, queues: queues_filter)
+
+    :telemetry.execute(
+      [:oban_doctor, :queue, :metrics],
+      %{queue_count: length(metrics.queues)},
+      %{metrics: metrics, oban_name: conf.name}
+    )
+  end
 
   @doc """
   Query current queue metrics from the database.
@@ -111,7 +235,7 @@ defmodule ObanDoctor.Plugins.QueueMetrics do
         Map.get(conf, :prefix, @default_prefix)
 
       oban_name = Keyword.get(opts, :oban) ->
-        case apply(Oban, :config, [oban_name]) do
+        case Oban.config(oban_name) do
           %{prefix: prefix} -> prefix
           _ -> @default_prefix
         end
@@ -142,7 +266,7 @@ defmodule ObanDoctor.Plugins.QueueMetrics do
         parse_queue_config(conf.queues)
 
       oban_name = Keyword.get(opts, :oban) ->
-        case apply(Oban, :config, [oban_name]) do
+        case Oban.config(oban_name) do
           %{queues: queues} -> parse_queue_config(queues)
           _ -> %{}
         end
@@ -158,7 +282,7 @@ defmodule ObanDoctor.Plugins.QueueMetrics do
         conf.queues |> Keyword.keys() |> MapSet.new()
 
       oban_name = Keyword.get(opts, :oban) ->
-        case apply(Oban, :config, [oban_name]) do
+        case Oban.config(oban_name) do
           %{queues: queues} -> queues |> Keyword.keys() |> MapSet.new()
           _ -> nil
         end
@@ -182,10 +306,8 @@ defmodule ObanDoctor.Plugins.QueueMetrics do
   defp parse_queue_config(_), do: %{}
 
   defp query_job_counts(repo, prefix, queues_filter) do
-    table = "#{prefix}_jobs"
-
     base_query =
-      from(j in {table, Oban.Job},
+      from(j in {"oban_jobs", Oban.Job},
         group_by: [j.queue, j.state],
         select: %{queue: j.queue, state: j.state, count: count(j.id)}
       )
@@ -198,7 +320,9 @@ defmodule ObanDoctor.Plugins.QueueMetrics do
         base_query
       end
 
-    repo.all(query)
+    query
+    |> Ecto.Query.put_query_prefix(prefix)
+    |> repo.all()
   end
 
   defp format_results(results, expected_queues, limits) do

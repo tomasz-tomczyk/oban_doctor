@@ -52,7 +52,7 @@ defmodule ObanDoctor.MixProject do
   defp deps do
     [
       {:ecto_sql, "~> 3.10"},
-      {:oban, "~> 2.18", only: :test},
+      {:oban, "~> 2.18"},
       {:postgrex, "~> 0.17", only: :test},
       {:ex_doc, "~> 0.40", only: :dev, runtime: false},
       {:excoveralls, "~> 0.18", only: :test}
