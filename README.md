@@ -17,9 +17,15 @@ Add `oban_doctor` to your list of dependencies in `mix.exs`:
 ```elixir
 def deps do
   [
-    {:oban_doctor, "~> 0.1", only: [:dev, :test], runtime: false}
+    {:oban_doctor, "~> 0.2"}
   ]
 end
+```
+
+**For static analysis only** (checks without runtime plugins):
+
+```elixir
+{:oban_doctor, "~> 0.2", only: [:dev, :test], runtime: false}
 ```
 
 ## Usage
@@ -67,9 +73,9 @@ Options:
 
 ObanDoctor provides runtime plugins for monitoring queue health and capacity. See the [Plugins Guide](https://hexdocs.pm/oban_doctor/plugins.html) for usage details.
 
-| Plugin                                                                                     | Description                                          |
-| ------------------------------------------------------------------------------------------ | ---------------------------------------------------- |
-| [QueueMetrics](https://hexdocs.pm/oban_doctor/ObanDoctor.Plugins.QueueMetrics.html)        | Live queue metrics including utilization percentages |
+| Plugin                                                                              | Description                                          |
+| ----------------------------------------------------------------------------------- | ---------------------------------------------------- |
+| [QueueMetrics](https://hexdocs.pm/oban_doctor/ObanDoctor.Plugins.QueueMetrics.html) | Live queue metrics including utilization percentages |
 
 ## Configuration
 
