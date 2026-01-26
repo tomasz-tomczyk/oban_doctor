@@ -6,8 +6,10 @@ defmodule ObanDoctor.MixProject do
       app: :oban_doctor,
       version: "0.1.2",
       elixir: "~> 1.18",
+      elixirc_paths: elixirc_paths(Mix.env()),
       start_permanent: Mix.env() == :prod,
       deps: deps(),
+      aliases: aliases(),
       description: "Static analysis tool for Oban workers and configuration",
       source_url: "https://github.com/tomasz-tomczyk/oban_doctor",
       homepage_url: "https://github.com/tomasz-tomczyk/oban_doctor",
@@ -15,6 +17,17 @@ defmodule ObanDoctor.MixProject do
       docs: docs(),
       test_ignore_filters: [~r/test\/fixtures\//],
       test_coverage: [tool: ExCoveralls]
+    ]
+  end
+
+  defp elixirc_paths(:test), do: ["lib", "test/support"]
+  defp elixirc_paths(_), do: ["lib"]
+
+  defp aliases do
+    [
+      "ecto.setup": ["ecto.create --quiet -r ObanDoctor.Test.Repo"],
+      "ecto.reset": ["ecto.drop -r ObanDoctor.Test.Repo", "ecto.setup"],
+      test: ["ecto.setup", "test"]
     ]
   end
 
@@ -38,6 +51,9 @@ defmodule ObanDoctor.MixProject do
 
   defp deps do
     [
+      {:ecto_sql, "~> 3.10"},
+      {:oban, "~> 2.18"},
+      {:postgrex, "~> 0.17", only: :test},
       {:ex_doc, "~> 0.40", only: :dev, runtime: false},
       {:excoveralls, "~> 0.18", only: :test}
     ]
@@ -57,7 +73,8 @@ defmodule ObanDoctor.MixProject do
       main: "readme",
       extras: [
         "README.md",
-        "guides/configuration.md"
+        "guides/configuration.md",
+        "guides/plugins.md"
       ],
       groups_for_modules: [
         "Worker Checks": [
@@ -71,6 +88,9 @@ defmodule ObanDoctor.MixProject do
           ObanDoctor.Check.Config.InsertTriggerEnabled,
           ObanDoctor.Check.Config.MissingPruner,
           ObanDoctor.Check.Config.NoReindexer
+        ],
+        Plugins: [
+          ObanDoctor.Plugins.QueueMetrics
         ],
         Internal: [
           ObanDoctor.Check,
