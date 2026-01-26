@@ -23,14 +23,14 @@ defmodule ObanDoctor.ObanDiscovery do
 
       [
         %{
-          name: Oban,                    # Instance name (Oban if not specified)
-          app: :vetspire,                # App key from config
-          repo: MyApp.Repo,              # Repo module (nil if not found)
-          queues: [:default, :emails],   # Queue names (merged from all configs)
+          name: Oban,                     # Instance name (Oban if not specified)
+          app: :myapp,                    # App key from config
+          repo: MyApp.Repo,               # Repo module (nil if not found)
+          queues: [:default, :emails],    # Queue names (merged from all configs)
           plugins: [Oban.Plugins.Pruner], # Plugin modules (merged from all configs)
-          insert_trigger: false,         # insert_trigger setting (nil if never set)
-          file: "config/config.exs",     # Primary source file (first definition)
-          line: 95                       # Line number of first definition
+          insert_trigger: false,          # insert_trigger setting (nil if never set)
+          file: "config/config.exs",      # Primary source file (first definition)
+          line: 95                        # Line number of first definition
         }
       ]
   """
