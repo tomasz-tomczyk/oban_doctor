@@ -91,7 +91,8 @@ defmodule ObanDoctor.MixProject do
           ObanDoctor.Check.Config.NoReindexer
         ],
         Plugins: [
-          ObanDoctor.Plugins.QueueMetrics
+          ObanDoctor.Plugins.QueueMetrics,
+          ObanDoctor.Plugins.TableHealth
         ],
         Internal: [
           ObanDoctor.Check,

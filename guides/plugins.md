@@ -7,6 +7,7 @@ ObanDoctor provides runtime plugins for monitoring Oban queue health and capacit
 | Plugin | Description |
 |--------|-------------|
 | [QueueMetrics](ObanDoctor.Plugins.QueueMetrics.html) | Live queue metrics including job counts and utilization |
+| [TableHealth](ObanDoctor.Plugins.TableHealth.html) | Table size, bloat, and vacuum monitoring with alerts |
 
 ## Configuration
 
@@ -64,6 +65,52 @@ Emits `[:oban_doctor, :queue, :metrics]` on each scheduled poll:
 | `metadata.metrics.total` | map | Aggregated totals |
 
 Per-queue statistics include: `queue`, `available`, `scheduled`, `executing`, `retryable`, `completed`, `discarded`, `cancelled`, `limit`, `utilization_pct`.
+
+### TableHealth
+
+Emits `[:oban_doctor, :table, :health]` on each scheduled poll:
+
+| Key | Type | Description |
+|-----|------|-------------|
+| `measurements.table_size_mb` | integer | Table size in megabytes |
+| `measurements.dead_tuple_ratio` | float | Ratio of dead to total tuples |
+| `measurements.alert_count` | integer | Number of threshold violations |
+| `metadata.oban_name` | atom | Oban instance name |
+| `metadata.metrics` | map | Full metrics including sizes, vacuum stats, job counts |
+| `metadata.alerts` | list | List of `{alert_type, message}` tuples |
+
+Metrics include: `table_size_bytes`, `table_size_mb`, `index_size_bytes`, `total_size_bytes`, `live_tuples`, `dead_tuples`, `dead_tuple_ratio`, `last_vacuum`, `last_autovacuum`, `hours_since_vacuum`, `hours_since_autovacuum`, `jobs_by_state`, `total_jobs`, `alerts`.
+
+#### Configuration
+
+```elixir
+config :my_app, Oban,
+  plugins: [
+    {ObanDoctor.Plugins.TableHealth, interval: :timer.hours(6)}
+  ]
+```
+
+#### Default Thresholds
+
+| Threshold | Default | Description |
+|-----------|---------|-------------|
+| `table_size_mb` | 1000 | Alert when table exceeds this size in MB |
+| `dead_tuple_ratio` | 0.1 | Alert when dead tuple ratio exceeds 10% |
+| `min_tuples_for_ratio_alert` | 1000 | Minimum tuples before ratio alert fires |
+| `hours_since_vacuum` | 24 | Alert when no vacuum in this many hours |
+
+Override only the thresholds you need:
+
+```elixir
+config :my_app, Oban,
+  plugins: [
+    {ObanDoctor.Plugins.TableHealth,
+     interval: :timer.hours(6),
+     thresholds: [
+       table_size_mb: 2000  # Override to 2GB, other thresholds use defaults
+     ]}
+  ]
+```
 
 ## NewRelic Integration
 

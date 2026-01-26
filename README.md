@@ -76,6 +76,7 @@ ObanDoctor provides runtime plugins for monitoring queue health and capacity. Se
 | Plugin                                                                              | Description                                          |
 | ----------------------------------------------------------------------------------- | ---------------------------------------------------- |
 | [QueueMetrics](https://hexdocs.pm/oban_doctor/ObanDoctor.Plugins.QueueMetrics.html) | Live queue metrics including utilization percentages |
+| [TableHealth](https://hexdocs.pm/oban_doctor/ObanDoctor.Plugins.TableHealth.html)   | Table size, bloat, and vacuum monitoring with alerts |
 
 ## Configuration
 
