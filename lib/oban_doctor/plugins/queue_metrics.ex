@@ -2,36 +2,46 @@ defmodule ObanDoctor.Plugins.QueueMetrics do
   @moduledoc """
   Monitors queue depth and job counts across Oban queues.
 
-  ## Public API
+  ## Usage
 
-  Query queue metrics directly (no plugin instance needed):
+  Query queue metrics using your Oban instance configuration:
 
-      # Get all config (prefix, queues, limits) from running Oban instance
       ObanDoctor.Plugins.QueueMetrics.metrics(MyApp.Repo, oban: Oban)
+      #=> %{
+      #     queues: [
+      #       %{queue: :default, available: 5, executing: 2, limit: 10, utilization_pct: 20.0, ...}
+      #     ],
+      #     total: %{available: 5, executing: 2, ...}
+      #   }
 
       # Filter to specific queues
       ObanDoctor.Plugins.QueueMetrics.metrics(MyApp.Repo, oban: Oban, queues: [:default])
 
-  ## As Oban Plugin
+  ## Metrics
 
-  Add to your Oban config for scheduled telemetry emission:
+  | Metric | Description |
+  |--------|-------------|
+  | `available` | Jobs ready to execute immediately |
+  | `scheduled` | Jobs scheduled for future execution |
+  | `executing` | Jobs currently being processed |
+  | `retryable` | Failed jobs waiting for retry |
+  | `completed` | Successfully completed jobs |
+  | `discarded` | Jobs that exceeded max attempts |
+  | `cancelled` | Manually cancelled jobs |
+  | `limit` | Configured concurrency limit for the queue |
+  | `utilization_pct` | Current utilization: `executing / limit * 100` |
 
-      config :my_app, Oban,
-        plugins: [
-          {ObanDoctor.Plugins.QueueMetrics, interval: :timer.minutes(5)}
-        ]
+  ## Capacity Planning
 
-  The plugin automatically uses the Oban instance's configuration (prefix, queues,
-  limits). Only the leader node (via `Oban.Peer`) executes the scheduled check.
+  Use `utilization_pct` to identify queues that need scaling:
 
-  ### Plugin Options
+      metrics = ObanDoctor.Plugins.QueueMetrics.metrics(MyApp.Repo, oban: Oban)
 
-    * `:interval` - How often to emit telemetry (default: 5 minutes)
-    * `:queues` - Filter to specific queues (default: all configured queues)
-
-  ## Telemetry
-
-  Emits `[:oban_doctor, :queue, :metrics]` with measurements per queue.
+      metrics.queues
+      |> Enum.filter(& &1.utilization_pct > 80)
+      |> Enum.each(fn queue ->
+        Logger.warning("Queue \#{queue.queue} at \#{queue.utilization_pct}% utilization")
+      end)
   """
 
   import Ecto.Query

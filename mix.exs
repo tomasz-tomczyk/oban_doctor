@@ -73,7 +73,8 @@ defmodule ObanDoctor.MixProject do
       main: "readme",
       extras: [
         "README.md",
-        "guides/configuration.md"
+        "guides/configuration.md",
+        "guides/plugins.md"
       ],
       groups_for_modules: [
         "Worker Checks": [
@@ -87,6 +88,9 @@ defmodule ObanDoctor.MixProject do
           ObanDoctor.Check.Config.InsertTriggerEnabled,
           ObanDoctor.Check.Config.MissingPruner,
           ObanDoctor.Check.Config.NoReindexer
+        ],
+        Plugins: [
+          ObanDoctor.Plugins.QueueMetrics
         ],
         Internal: [
           ObanDoctor.Check,

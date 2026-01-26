@@ -8,7 +8,7 @@
 [![Documentation](https://img.shields.io/badge/docs-hexdocs-blue.svg)](https://hexdocs.pm/oban_doctor/readme.html)
 [![Coverage Status](https://coveralls.io/repos/github/tomasz-tomczyk/oban_doctor/badge.svg?branch=main)](https://coveralls.io/github/tomasz-tomczyk/oban_doctor?branch=main)
 
-Static analysis tool for Oban workers and configuration. Catches misconfigurations and worker bugs at CI time through AST parsing. Based on lessons learnt over many years of happily using Oban.
+Static analysis and runtime monitoring for Oban. Catches misconfigurations at CI time and provides runtime queue metrics for capacity planning. Based on lessons learnt over many years of happily using Oban.
 
 ## Installation
 
@@ -62,6 +62,14 @@ Options:
 | [InsertTriggerEnabled](https://hexdocs.pm/oban_doctor/ObanDoctor.Check.Config.InsertTriggerEnabled.html) | Detects Oban instances without `insert_trigger: false` (performance overhead) |
 | [MissingPruner](https://hexdocs.pm/oban_doctor/ObanDoctor.Check.Config.MissingPruner.html)               | Detects Oban instances without a pruner plugin (jobs accumulate indefinitely) |
 | [NoReindexer](https://hexdocs.pm/oban_doctor/ObanDoctor.Check.Config.NoReindexer.html)                   | Detects Oban instances without the Reindexer plugin (index bloat)             |
+
+## Runtime Plugins
+
+ObanDoctor provides runtime plugins for monitoring queue health and capacity. See the [Plugins Guide](https://hexdocs.pm/oban_doctor/plugins.html) for usage details.
+
+| Plugin                                                                                     | Description                                          |
+| ------------------------------------------------------------------------------------------ | ---------------------------------------------------- |
+| [QueueMetrics](https://hexdocs.pm/oban_doctor/ObanDoctor.Plugins.QueueMetrics.html)        | Live queue metrics including utilization percentages |
 
 ## Configuration
 
