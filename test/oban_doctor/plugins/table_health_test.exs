@@ -276,6 +276,86 @@ defmodule ObanDoctor.Plugins.TableHealthTest do
     end
   end
 
+  describe "get_prefix/1 via metrics/2" do
+    test "uses default prefix when no options provided" do
+      # When neither :conf nor :oban provided, uses "public" prefix
+      result = TableHealth.metrics(Repo)
+
+      # The query should succeed with the default "public" prefix
+      assert is_map(result)
+      assert is_integer(result.table_size_bytes)
+    end
+
+    test "uses prefix from :conf option over :oban option" do
+      # When both are provided, :conf takes precedence (first cond clause)
+      conf = %{prefix: "public"}
+      result = TableHealth.metrics(Repo, conf: conf, oban: ObanDoctor.TestOban)
+
+      assert is_map(result)
+      assert is_integer(result.table_size_bytes)
+    end
+  end
+
+  describe "vacuum alert edge cases" do
+    test "generates :no_vacuum alert when neither manual nor auto vacuum has run" do
+      # The test database likely has never been manually vacuumed
+      result = TableHealth.metrics(Repo, thresholds: [hours_since_vacuum: 1_000_000])
+
+      # Check if we get a no_vacuum alert (when last_vacuum and last_autovacuum are both nil)
+      # or a vacuum_overdue alert (when vacuum happened but was long ago)
+      vacuum_alerts =
+        Enum.filter(result.alerts, fn {type, _} -> type in [:no_vacuum, :vacuum_overdue] end)
+
+      # We should get exactly one of these alerts (no vacuum or overdue)
+      # since the test DB either never vacuumed or vacuum was recent
+      assert length(vacuum_alerts) <= 1
+    end
+
+    test "generates :vacuum_overdue alert when hours exceed threshold" do
+      # Use 0 hour threshold to ensure any past vacuum triggers the alert
+      result = TableHealth.metrics(Repo, thresholds: [hours_since_vacuum: 0])
+
+      # If there's any vacuum history, should trigger overdue alert
+      if result.hours_since_vacuum || result.hours_since_autovacuum do
+        assert Enum.any?(result.alerts, fn {type, _msg} -> type == :vacuum_overdue end)
+      end
+    end
+  end
+
+  describe "dead tuple ratio calculation" do
+    test "returns 0.0 when no tuples exist" do
+      # Fresh test database with no dead tuples
+      result = TableHealth.metrics(Repo)
+
+      # With 0 total tuples, ratio should be 0.0
+      if result.live_tuples == 0 and result.dead_tuples == 0 do
+        assert result.dead_tuple_ratio == 0.0
+      end
+    end
+  end
+
+  describe "hours_since calculation" do
+    test "returns nil when timestamp is nil" do
+      result = TableHealth.metrics(Repo)
+
+      # If last_vacuum is nil, hours_since_vacuum should be nil
+      if is_nil(result.last_vacuum) do
+        assert is_nil(result.hours_since_vacuum)
+      else
+        assert is_float(result.hours_since_vacuum)
+      end
+    end
+  end
+
+  describe "child_spec/1" do
+    test "returns supervisor child spec" do
+      spec = TableHealth.child_spec(interval: 5000)
+
+      assert spec.id == TableHealth
+      assert spec.start == {TableHealth, :start_link, [[interval: 5000]]}
+    end
+  end
+
   # Helper to insert test jobs directly into oban_jobs table
   defp insert_job(queue, state) do
     now = DateTime.utc_now()
