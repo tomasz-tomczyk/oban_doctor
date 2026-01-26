@@ -71,6 +71,7 @@ defmodule ObanDoctor.MixProject do
   defp docs do
     [
       main: "readme",
+      assets: %{"priv/static" => "priv/static"},
       extras: [
         "README.md",
         "guides/configuration.md",

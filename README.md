@@ -1,5 +1,5 @@
 <picture>
-  <img src="./logo.png" alt="Oban Doctor logo" />
+  <img src="./priv/static/logo.png" alt="Oban Doctor logo" />
 </picture>
 
 # ObanDoctor
