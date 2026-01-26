@@ -8,6 +8,7 @@ ObanDoctor provides runtime plugins for monitoring Oban queue health and capacit
 |--------|-------------|
 | [QueueMetrics](ObanDoctor.Plugins.QueueMetrics.html) | Live queue metrics including job counts and utilization |
 | [TableHealth](ObanDoctor.Plugins.TableHealth.html) | Table size, bloat, and vacuum monitoring with alerts |
+| [IndexHealth](ObanDoctor.Plugins.IndexHealth.html) | Index size, usage, and health monitoring with alerts |
 
 ## Configuration
 
@@ -81,7 +82,41 @@ Emits `[:oban_doctor, :table, :health]` on each scheduled poll:
 
 Metrics include: `table_size_bytes`, `table_size_mb`, `index_size_bytes`, `total_size_bytes`, `live_tuples`, `dead_tuples`, `dead_tuple_ratio`, `last_vacuum`, `last_autovacuum`, `hours_since_vacuum`, `hours_since_autovacuum`, `jobs_by_state`, `total_jobs`, `alerts`.
 
-#### Configuration
+### IndexHealth
+
+Emits `[:oban_doctor, :index, :health]` on each scheduled poll:
+
+| Key | Type | Description |
+|-----|------|-------------|
+| `measurements.index_count` | integer | Number of indexes on the oban_jobs table |
+| `measurements.unused_count` | integer | Number of indexes with zero scans |
+| `measurements.orphaned_count` | integer | Number of orphaned indexes from failed REINDEX |
+| `measurements.alert_count` | integer | Number of actionable issues |
+| `metadata.oban_name` | atom | Oban instance name |
+| `metadata.metrics` | map | Full metrics including indexes list, sizes, and ratios |
+| `metadata.alerts` | list | List of `{alert_type, message}` tuples |
+
+Per-index metrics include: `index_name`, `index_size_bytes`, `index_scans`, `tuples_read`, `tuples_fetched`, `is_unused`, `is_orphaned_reindex`, `size_ratio`.
+
+#### IndexHealth Alerts
+
+| Alert Type | Description |
+|------------|-------------|
+| `:orphaned_reindex` | Index with `_ccnew` suffix from failed `REINDEX CONCURRENTLY` |
+| `:unused_index` | Index with zero scans since statistics reset |
+
+#### IndexHealth Configuration
+
+```elixir
+config :my_app, Oban,
+  plugins: [
+    {ObanDoctor.Plugins.IndexHealth, interval: :timer.hours(6)}
+  ]
+```
+
+See the module documentation for guidance on fixing common index health issues.
+
+#### TableHealth Configuration
 
 ```elixir
 config :my_app, Oban,
@@ -90,7 +125,7 @@ config :my_app, Oban,
   ]
 ```
 
-#### Default Thresholds
+#### TableHealth Default Thresholds
 
 | Threshold | Default | Description |
 |-----------|---------|-------------|
