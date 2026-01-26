@@ -119,6 +119,11 @@ defmodule ObanDoctor.Plugins.QueueMetrics do
     )
   end
 
+  @impl Plugin
+  def format_logger_output(_conf, meta) do
+    Map.take(meta, [:queue_count])
+  end
+
   @impl GenServer
   def init(state) do
     Process.flag(:trap_exit, true)
@@ -163,14 +168,14 @@ defmodule ObanDoctor.Plugins.QueueMetrics do
 
   defp check_leadership_and_emit(%State{conf: conf, queues: queues_filter} = state) do
     if Peer.leader?(conf) do
-      emit_metrics(state)
-      %{queues_filter: queues_filter}
+      metrics = collect_and_emit_telemetry(state)
+      %{queue_count: length(metrics.queues), queues_filter: queues_filter}
     else
       %{}
     end
   end
 
-  defp emit_metrics(%State{conf: conf, queues: queues_filter}) do
+  defp collect_and_emit_telemetry(%State{conf: conf, queues: queues_filter}) do
     metrics = metrics(conf.repo, conf: conf, queues: queues_filter)
 
     :telemetry.execute(
@@ -178,6 +183,8 @@ defmodule ObanDoctor.Plugins.QueueMetrics do
       %{queue_count: length(metrics.queues)},
       %{metrics: metrics, oban_name: conf.name}
     )
+
+    metrics
   end
 
   @doc """

@@ -209,6 +209,26 @@ defmodule ObanDoctor.Plugins.QueueMetricsTest do
     end
   end
 
+  describe "format_logger_output/2" do
+    test "extracts queue_count from metadata" do
+      conf = %{name: :test}
+      meta = %{queue_count: 5, queues_filter: [:default], other: :data}
+
+      result = QueueMetrics.format_logger_output(conf, meta)
+
+      assert result == %{queue_count: 5}
+    end
+
+    test "returns empty map when queue_count not present" do
+      conf = %{name: :test}
+      meta = %{other: :data}
+
+      result = QueueMetrics.format_logger_output(conf, meta)
+
+      assert result == %{}
+    end
+  end
+
   describe "telemetry" do
     test "emits [:oban_doctor, :queue, :metrics] event" do
       insert_job("default", "available")
@@ -234,6 +254,28 @@ defmodule ObanDoctor.Plugins.QueueMetricsTest do
       assert metadata.oban_name == ObanDoctor.TestOban
       assert is_map(metadata.metrics)
       assert is_list(metadata.metrics.queues)
+
+      GenServer.stop(pid)
+    end
+
+    test "includes queue_count in [:oban, :plugin, :stop] metadata" do
+      insert_job("default", "available")
+
+      ref = :telemetry_test.attach_event_handlers(self(), [[:oban, :plugin, :stop]])
+
+      conf = Oban.config(ObanDoctor.TestOban)
+      {:ok, pid} = QueueMetrics.start_link(conf: conf, name: :test_plugin_stop, interval: 100)
+      Ecto.Adapters.SQL.Sandbox.allow(Repo, self(), pid)
+
+      send(pid, :poll)
+
+      assert_receive {[:oban, :plugin, :stop], ^ref, _measurements, metadata}, 1000
+
+      assert metadata.plugin == QueueMetrics
+      assert metadata.conf == conf
+      # queue_count should be in metadata for format_logger_output
+      assert is_integer(metadata.queue_count)
+      assert is_list(metadata.queues_filter) or is_nil(metadata.queues_filter)
 
       GenServer.stop(pid)
     end
