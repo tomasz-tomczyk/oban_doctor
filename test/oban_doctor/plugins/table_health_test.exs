@@ -67,11 +67,6 @@ defmodule ObanDoctor.Plugins.TableHealthTest do
       assert is_map(result)
     end
 
-    test "uses prefix from :prefix option" do
-      result = TableHealth.metrics(Repo, prefix: "public")
-      assert is_map(result)
-    end
-
     test "generates table size alert when threshold exceeded" do
       # Use a very low threshold to trigger alert
       result = TableHealth.metrics(Repo, thresholds: [table_size_mb: 0])

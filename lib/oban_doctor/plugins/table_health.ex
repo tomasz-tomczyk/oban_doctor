@@ -233,9 +233,8 @@ defmodule ObanDoctor.Plugins.TableHealth do
 
   ## Options
 
-    * `:oban` - Oban instance name to get config from (prefix)
+    * `:oban` - Oban instance name to get config from (prefix, queues)
     * `:conf` - Oban config struct (when called from a plugin)
-    * `:prefix` - PostgreSQL schema prefix (default: "public")
     * `:thresholds` - Threshold values for generating alerts
 
   The prefix is automatically extracted from the Oban configuration via `:oban` or `:conf`.
@@ -253,9 +252,6 @@ defmodule ObanDoctor.Plugins.TableHealth do
         table_size_mb: 150,
         ...
       }
-
-      # Use custom prefix
-      iex> TableHealth.metrics(MyApp.Repo, prefix: "my_schema")
 
   """
   @spec metrics(module(), keyword()) :: map()
@@ -302,9 +298,6 @@ defmodule ObanDoctor.Plugins.TableHealth do
           %{prefix: prefix} -> prefix
           _ -> @default_prefix
         end
-
-      prefix = Keyword.get(opts, :prefix) ->
-        prefix
 
       true ->
         @default_prefix
