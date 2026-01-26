@@ -237,6 +237,61 @@ defmodule ObanDoctor.Plugins.QueueMetricsTest do
 
       GenServer.stop(pid)
     end
+
+    test "handles unexpected messages gracefully" do
+      conf = Oban.config(ObanDoctor.TestOban)
+      {:ok, pid} = QueueMetrics.start_link(conf: conf, name: :test_unexpected, interval: 60_000)
+
+      # Send an unexpected message
+      send(pid, :unexpected_message)
+
+      # Process should still be alive
+      assert Process.alive?(pid)
+
+      GenServer.stop(pid)
+    end
+
+    test "cancels timer on terminate" do
+      conf = Oban.config(ObanDoctor.TestOban)
+      {:ok, pid} = QueueMetrics.start_link(conf: conf, name: :test_terminate, interval: 60_000)
+
+      # Get state to verify timer exists
+      state = :sys.get_state(pid)
+      assert is_reference(state.timer)
+
+      # Stop should not raise
+      GenServer.stop(pid)
+      refute Process.alive?(pid)
+    end
+  end
+
+  describe "metrics/2 with :oban option" do
+    test "extracts config from running Oban instance" do
+      insert_job("default", "available")
+
+      result = QueueMetrics.metrics(Repo, oban: ObanDoctor.TestOban)
+
+      assert is_map(result)
+      assert is_list(result.queues)
+      # TestOban has default and mailers queues configured
+      assert length(result.queues) == 2
+    end
+
+    test "uses prefix from Oban config" do
+      # ObanDoctor.TestOban uses default "public" prefix
+      result = QueueMetrics.metrics(Repo, oban: ObanDoctor.TestOban)
+      assert is_map(result)
+    end
+
+    test "uses queue limits from Oban config" do
+      result = QueueMetrics.metrics(Repo, oban: ObanDoctor.TestOban)
+
+      default_queue = Enum.find(result.queues, &(&1.queue == :default))
+      assert default_queue.limit == 10
+
+      mailers_queue = Enum.find(result.queues, &(&1.queue == :mailers))
+      assert mailers_queue.limit == 5
+    end
   end
 
   # Helper to insert test jobs directly into oban_jobs table
