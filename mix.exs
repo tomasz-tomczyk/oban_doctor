@@ -53,6 +53,10 @@ defmodule ObanDoctor.MixProject do
     [
       {:ecto_sql, "~> 3.10"},
       {:oban, "~> 2.18"},
+      # LiveDashboard integration - optional in prod, available in dev/test
+      {:phoenix_live_view, "~> 1.0", optional: true},
+      {:phoenix_live_dashboard, "~> 0.8", optional: true},
+      # Test dependencies
       {:postgrex, "~> 0.17", only: :test},
       {:ex_doc, "~> 0.40", only: :dev, runtime: false},
       {:excoveralls, "~> 0.18", only: :test}
@@ -94,6 +98,9 @@ defmodule ObanDoctor.MixProject do
           ObanDoctor.Plugins.IndexHealth,
           ObanDoctor.Plugins.QueueMetrics,
           ObanDoctor.Plugins.TableHealth
+        ],
+        LiveDashboard: [
+          ObanDoctor.LiveDashboard
         ],
         Internal: [
           ObanDoctor.Check,

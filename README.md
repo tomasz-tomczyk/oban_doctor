@@ -79,6 +79,44 @@ ObanDoctor provides runtime plugins for monitoring queue health and capacity. Se
 | [TableHealth](https://hexdocs.pm/oban_doctor/ObanDoctor.Plugins.TableHealth.html)   | Table size, bloat, and vacuum monitoring with alerts |
 | [IndexHealth](https://hexdocs.pm/oban_doctor/ObanDoctor.Plugins.IndexHealth.html)   | Index size, usage, and health monitoring with alerts |
 
+## LiveDashboard Integration
+
+ObanDoctor includes an optional Phoenix LiveDashboard page for visualizing health metrics.
+
+First, ensure `phoenix_live_dashboard` is in your dependencies:
+
+```elixir
+{:phoenix_live_dashboard, "~> 0.8"}
+```
+
+Then add the page to your router:
+
+```elixir
+live_dashboard "/dashboard",
+  additional_pages: [
+    oban_health: {ObanDoctor.LiveDashboard, oban: Oban}
+  ]
+```
+
+For multiple Oban instances:
+
+```elixir
+live_dashboard "/dashboard",
+  additional_pages: [
+    oban_health: {ObanDoctor.LiveDashboard, oban: Oban, title: "Main Oban"},
+    datasync_health: {ObanDoctor.LiveDashboard, oban: DataSync.Oban, title: "DataSync"}
+  ]
+```
+
+The dashboard displays:
+
+- **Table Health**: Size, dead tuple ratio, vacuum status
+- **Index Health**: Index sizes, unused/orphaned indexes
+- **Queue Metrics**: Job counts, utilization percentages
+- **Active Alerts**: Issues requiring attention
+
+See the [LiveDashboard module docs](https://hexdocs.pm/oban_doctor/ObanDoctor.LiveDashboard.html) for details.
+
 ## Configuration
 
 Create a `.oban_doctor.exs` file in your project root to customize behavior:
